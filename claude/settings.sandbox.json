@@ -1,103 +1,103 @@
 {
-  "alwaysThinkingEnabled" : true,
-  "attribution" : {
-    "commit" : "",
-    "pr" : "",
-    "sessionUrl" : false
+  "env": {
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_SCROLL_SPEED": "3",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "DISABLE_ERROR_REPORTING": "1",
+    "DISABLE_TELEMETRY": "1"
   },
-  "enabledPlugins" : {
-    "chrome-devtools-mcp@claude-plugins-official" : true,
-    "cloudflare@claude-plugins-official" : true,
-    "code-review@claude-plugins-official" : true,
-    "code-simplifier@claude-plugins-official" : true,
-    "frontend-design@claude-plugins-official" : true,
-    "notion@anthropic-plugin-directory" : true,
-    "playground@claude-plugins-official" : true,
-    "pyright-lsp@claude-plugins-official" : true,
-    "remember@claude-plugins-official" : true,
-    "security-guidance@claude-plugins-official" : true,
-    "skill-creator@claude-plugins-official" : true,
-    "swift-lsp@claude-plugins-official" : true,
-    "typescript-lsp@claude-plugins-official" : true
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   },
-  "env" : {
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" : "1",
-    "CLAUDE_CODE_SCROLL_SPEED" : "3",
-    "CLAUDE_CODE_SUBAGENT_MODEL" : "sonnet",
-    "DISABLE_ERROR_REPORTING" : "1",
-    "DISABLE_TELEMETRY" : "1"
-  },
-  "extraKnownMarketplaces" : {
-    "airas" : {
-      "source" : {
-        "repo" : "airas-org\/airas",
-        "source" : "github"
-      }
-    }
-  },
-  "hooks" : {
-    "Stop" : [
-      {
-        "hooks" : [
-          {
-            "command" : "[ -n \"$TTY\" ] && [ -c \"$TTY\" ] && printf '\\a' > \"$TTY\" || true",
-            "type" : "command"
-          }
-        ],
-        "matcher" : ""
-      },
-      {
-        "hooks" : [
-          {
-            "prompt" : "Check $ARGUMENTS. Return {\"ok\": true} if stop_hook_active is true, if last_assistant_message is empty, if it consists only of code/commands/paths/identifiers, or if its natural-language explanation is primarily in Japanese (technical terms, code, and quotes in English are fine). Return {\"ok\": false, \"reason\": \"直前の回答を日本語で書き直し、今後も日本語で回答してください。\"} only if the natural-language prose of last_assistant_message is written primarily in a language other than Japanese.",
-            "type" : "prompt"
-          }
-        ]
-      }
-    ]
-  },
-  "language" : "japanese",
-  "outputStyle" : "Explanatory",
-  "permissions" : {
-    "defaultMode" : "bypassPermissions",
-    "deny" : [
-      "Read(.\/.env)",
-      "Read(.\/.env.local)",
-      "Read(.\/.envrc)",
-      "Read(.\/**\/*secret*)",
-      "Read(.\/**\/*credential*)",
-      "Read(.\/**\/*credential*\/**)",
-      "Read(.\/.dev.vars)",
-      "Read(.\/*.pem)",
-      "Read(.\/*.key)",
-      "Read(~\/.ssh\/**)",
-      "Read(~\/.aws\/**)",
-      "Read(.\/**\/*.tfstate)",
-      "Read(.\/**\/*.tfstate.*)",
-      "Read(.\/**\/*.tfvars)",
-      "Read(.\/**\/*.tfvars.json)",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.envrc)",
+      "Read(./**/*secret*)",
+      "Read(./**/*credential*)",
+      "Read(./**/*credential*/**)",
+      "Read(./.dev.vars)",
+      "Read(./*.pem)",
+      "Read(./*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(./**/*.tfstate)",
+      "Read(./**/*.tfstate.*)",
+      "Read(./**/*.tfvars)",
+      "Read(./**/*.tfvars.json)",
       "Bash(gh issue delete:*)",
       "Bash(gh pr close:*)",
       "Bash(gh pr merge:*)",
       "Bash(gh repo delete:*)"
     ],
-    "denyInsteadOfPrompting" : true
+    "defaultMode": "bypassPermissions",
+    "denyInsteadOfPrompting": true
   },
-  "pluginConfigs" : {
-    "agents-md@builtin" : {
-      "options" : {
-        "instructionFiles" : "claude-md-and-agents-md"
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$TTY\" ] && [ -c \"$TTY\" ] && printf '\\a' > \"$TTY\" || true"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Check $ARGUMENTS. Return {\"ok\": true} if stop_hook_active is true, if last_assistant_message is empty, if it consists only of code/commands/paths/identifiers, or if its natural-language explanation is primarily in Japanese (technical terms, code, and quotes in English are fine). Return {\"ok\": false, \"reason\": \"直前の回答を日本語で書き直し、今後も日本語で回答してください。\"} only if the natural-language prose of last_assistant_message is written primarily in a language other than Japanese."
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
+  },
+  "enabledPlugins": {
+    "chrome-devtools-mcp@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "notion@anthropic-plugin-directory": true,
+    "playground@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "remember@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "airas": {
+      "source": {
+        "source": "github",
+        "repo": "airas-org/airas"
       }
     }
   },
-  "sandbox" : {
-    "enabled" : false
+  "outputStyle": "Explanatory",
+  "language": "japanese",
+  "sandbox": {
+    "enabled": false
   },
-  "skipDangerousModePermissionPrompt" : true,
-  "statusLine" : {
-    "command" : "~\/.claude\/statusline.sh",
-    "type" : "command"
+  "alwaysThinkingEnabled": true,
+  "pluginConfigs": {
+    "agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
   },
-  "theme" : "dark",
-  "tui" : "fullscreen"
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
 }

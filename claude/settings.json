@@ -1,179 +1,19 @@
 {
-  "alwaysThinkingEnabled" : true,
-  "attribution" : {
-    "commit" : "",
-    "pr" : "",
-    "sessionUrl" : false
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "75",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_SCROLL_SPEED": "3",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "DISABLE_ERROR_REPORTING": "1",
+    "DISABLE_TELEMETRY": "1"
   },
-  "enabledPlugins" : {
-    "chrome-devtools-mcp@claude-plugins-official" : true,
-    "cloudflare@claude-plugins-official" : true,
-    "code-review@claude-plugins-official" : true,
-    "code-simplifier@claude-plugins-official" : true,
-    "frontend-design@claude-plugins-official" : true,
-    "notion@anthropic-plugin-directory" : true,
-    "playground@claude-plugins-official" : true,
-    "pyright-lsp@claude-plugins-official" : true,
-    "remember@claude-plugins-official" : true,
-    "security-guidance@claude-plugins-official" : true,
-    "skill-creator@claude-plugins-official" : true,
-    "swift-lsp@claude-plugins-official" : true,
-    "typescript-lsp@claude-plugins-official" : true
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   },
-  "env" : {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" : "75",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" : "1",
-    "CLAUDE_CODE_SCROLL_SPEED" : "3",
-    "CLAUDE_CODE_SUBAGENT_MODEL" : "sonnet",
-    "DISABLE_ERROR_REPORTING" : "1",
-    "DISABLE_TELEMETRY" : "1"
-  },
-  "extraKnownMarketplaces" : {
-    "airas" : {
-      "source" : {
-        "repo" : "airas-org\/airas",
-        "source" : "github"
-      }
-    }
-  },
-  "hooks" : {
-    "Notification" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "PermissionRequest" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "PostToolUse" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "PreToolUse" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "SessionEnd" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "SessionStart" : [
-      {
-        "hooks" : [
-          {
-            "command" : "bash '~\/.claude\/hooks\/herdr-agent-state.sh' session || true",
-            "timeout" : 10,
-            "type" : "command"
-          }
-        ],
-        "matcher" : "*"
-      },
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "Stop" : [
-      {
-        "hooks" : [
-          {
-            "command" : "[ -n \"$TTY\" ] && [ -c \"$TTY\" ] && printf '\\a' > \"$TTY\" || true",
-            "type" : "command"
-          }
-        ],
-        "matcher" : ""
-      },
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      },
-      {
-        "hooks" : [
-          {
-            "prompt" : "Check $ARGUMENTS. Return {\"ok\": true} if stop_hook_active is true, if last_assistant_message is empty, if it consists only of code\/commands\/paths\/identifiers, or if its natural-language explanation is primarily in Japanese (technical terms, code, and quotes in English are fine). Return {\"ok\": false, \"reason\": \"直前の回答を日本語で書き直し、今後も日本語で回答してください。\"} only if the natural-language prose of last_assistant_message is written primarily in a language other than Japanese.",
-            "type" : "prompt"
-          }
-        ]
-      }
-    ],
-    "StopFailure" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "SubagentStop" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit" : [
-      {
-        "hooks" : [
-          {
-            "command" : "\"\/Users\/kmuto\/.config\/iterm2\/it2\" handle-agent-hook",
-            "type" : "command"
-          }
-        ]
-      }
-    ]
-  },
-  "language" : "japanese",
-  "modelSettings" : {
-    "claude-opus-5-5" : {
-      "effortLevel" : "medium"
-    }
-  },
-  "outputStyle" : "Explanatory",
-  "permissions" : {
-    "allow" : [
+  "permissions": {
+    "allow": [
       "Bash(make:*)",
       "Bash(mkdir:*)",
       "Bash(mv:*)",
@@ -187,8 +27,8 @@
       "Bash(test:*)",
       "Bash(du:*)",
       "Bash(grep:*)",
-      "Bash(\/usr\/bin\/du:*)",
-      "Bash(\/usr\/bin\/grep:*)",
+      "Bash(/usr/bin/du:*)",
+      "Bash(/usr/bin/grep:*)",
       "Bash(npm install:*)",
       "Bash(npm run:*)",
       "Bash(npm uninstall:*)",
@@ -213,10 +53,10 @@
       "Bash(flutter pub get:*)",
       "Bash(flutter build:*)",
       "Bash(codex exec:*)",
-      "Edit(.\/src\/**)",
-      "Edit(~\/.npm\/**)",
-      "Edit(~\/.cache\/**)",
-      "Edit(\/\/tmp\/**)",
+      "Edit(./src/**)",
+      "Edit(~/.npm/**)",
+      "Edit(~/.cache/**)",
+      "Edit(//tmp/**)",
       "Skill(codex)",
       "WebSearch",
       "WebFetch(domain:github.com)",
@@ -234,98 +74,258 @@
       "mcp__chrome-devtools__wait_for",
       "mcp__chrome-devtools__evaluate_script"
     ],
-    "defaultMode" : "acceptEdits",
-    "deny" : [
+    "deny": [
       "Bash(curl:*)",
       "Bash(wget:*)",
-      "Read(.\/.env)",
-      "Read(.\/credentials\/**)",
+      "Read(./.env)",
+      "Read(./credentials/**)",
       "Read(*credentials*)",
-      "Read(.\/secrets\/**)",
-      "Read(.\/.dev.vars)",
+      "Read(./secrets/**)",
+      "Read(./.dev.vars)",
       "Read(*.pem)",
       "Read(*.key)",
-      "Read(~\/.ssh\/**)",
-      "Read(~\/.aws\/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
       "Bash(gh issue delete:*)",
       "Bash(gh pr close:*)",
       "Bash(gh pr merge:*)",
       "Bash(gh pr review:*)",
       "Bash(gh repo delete:*)"
+    ],
+    "defaultMode": "acceptEdits"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '~/.claude/hooks/herdr-agent-state.sh' session || true",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$TTY\" ] && [ -c \"$TTY\" ] && printf '\\a' > \"$TTY\" || true"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Check $ARGUMENTS. Return {\"ok\": true} if stop_hook_active is true, if last_assistant_message is empty, if it consists only of code/commands/paths/identifiers, or if its natural-language explanation is primarily in Japanese (technical terms, code, and quotes in English are fine). Return {\"ok\": false, \"reason\": \"直前の回答を日本語で書き直し、今後も日本語で回答してください。\"} only if the natural-language prose of last_assistant_message is written primarily in a language other than Japanese."
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+          }
+        ]
+      }
     ]
   },
-  "pluginConfigs" : {
-    "agents-md@builtin" : {
-      "options" : {
-        "instructionFiles" : "claude-md-and-agents-md"
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
+  },
+  "enabledPlugins": {
+    "chrome-devtools-mcp@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "notion@anthropic-plugin-directory": true,
+    "playground@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "remember@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "airas": {
+      "source": {
+        "source": "github",
+        "repo": "airas-org/airas"
       }
     }
   },
-  "sandbox" : {
-    "allowUnsandboxedCommands" : false,
-    "autoAllowBashIfSandboxed" : true,
-    "credentials" : {
-      "envVars" : [
-        {
-          "mode" : "deny",
-          "name" : "GITHUB_TOKEN"
-        },
-        {
-          "mode" : "deny",
-          "name" : "OPENAI_API_KEY"
-        },
-        {
-          "mode" : "deny",
-          "name" : "GEMINI_API_KEY"
-        },
-        {
-          "mode" : "deny",
-          "name" : "ANTHROPIC_API_KEY"
-        },
-        {
-          "mode" : "deny",
-          "name" : "CLAUDE_CODE_OAUTH_TOKEN"
-        }
-      ],
-      "files" : [
-        {
-          "mode" : "deny",
-          "path" : "~\/.ssh"
-        },
-        {
-          "mode" : "deny",
-          "path" : "~\/.aws\/credentials"
-        },
-        {
-          "mode" : "deny",
-          "path" : "~\/.config\/gcloud"
-        },
-        {
-          "mode" : "deny",
-          "path" : "~\/.kube\/config"
-        }
+  "outputStyle": "Explanatory",
+  "language": "japanese",
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": false,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": [
+        "./.env",
+        "./credentials/**",
+        "./*credentials*",
+        "./secrets/**",
+        "**/*.pem",
+        "**/*.key",
+        "~/.ssh",
+        "~/.aws"
       ]
     },
-    "enabled" : true,
-    "failIfUnavailable" : false,
-    "filesystem" : {
-      "denyRead" : [
-        ".\/.env",
-        ".\/credentials\/**",
-        ".\/*credentials*",
-        ".\/secrets\/**",
-        "**\/*.pem",
-        "**\/*.key",
-        "~\/.ssh",
-        "~\/.aws"
+    "credentials": {
+      "files": [
+        {
+          "path": "~/.ssh",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.aws/credentials",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/gcloud",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.kube/config",
+          "mode": "deny"
+        }
+      ],
+      "envVars": [
+        {
+          "name": "GITHUB_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "OPENAI_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "GEMINI_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "CLAUDE_CODE_OAUTH_TOKEN",
+          "mode": "deny"
+        }
       ]
     }
   },
-  "skipDangerousModePermissionPrompt" : true,
-  "statusLine" : {
-    "command" : "~\/.claude\/statusline.sh",
-    "type" : "command"
+  "alwaysThinkingEnabled": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
   },
-  "theme" : "dark",
-  "tui" : "fullscreen"
+  "pluginConfigs": {
+    "agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
 }
