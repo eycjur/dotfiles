@@ -59,6 +59,8 @@ reinstall: check-device generate ## 実機のアプリをデータ・設定を�
 	$(call DEVICECTL_COPY,to) --source $(APPDATA_DIR)/Documents --destination Documents
 	xcrun devicectl device process launch --device $(DEVICE_ID) $(BUNDLE_ID)
 
+# Xcode 27 以降など Simulator.app が同梱されない環境では open が失敗するが、
+# ビルド・インストール・起動・撮影は simctl で完結するためエラーで止めない
 run-sim: generate ## シミュレータでビルド・インストール・起動（SIMULATOR="名前"で変更可）
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-destination '$(DESTINATION)' -derivedDataPath $(BUILD_DIR) build

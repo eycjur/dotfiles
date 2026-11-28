@@ -72,6 +72,7 @@ components.queryItems = [
 - **シードしたテストデータが起動直後に自動発火・自動消費されないようにする**（例: 位置情報トリガーなら `simctl location set` の現在地から判定範囲外に置く、時刻トリガーなら十分先の時刻にする）
 - ステータスバーは `xcrun simctl status_bar <dev> override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3` で整える
 - Debug ビルドでバージョン表示に `(betaN)` のような開発用表記を付けている場合、バージョン情報画面を撮るときにそのまま写り込まないようにする（撮影モード時は公開表記にするか、Release ビルドで撮る）
+- 撮影・録画スクリプトを用意した場合は Makefile から呼べるようにしておくと（例: `make capture-setup` / `make shots LOCALE=ja` / `make record`）、実行の入口が1つになり手順を覚え直さずに済む
 - 撮った PNG は直接確認し、解像度・価格表現の混入・画面の過不足・各ロケールの対応をチェックする
 - 地図や第三者データを含む画面では、重ねた UI が**ロゴや帰属表示を隠していないか**確認する（例: Google Maps なら `GMSMapView.padding` で下部の重なりを避ける）
 
