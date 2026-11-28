@@ -63,7 +63,7 @@ run-sim: generate ## シミュレータでビルド・インストール・起�
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-destination '$(DESTINATION)' -derivedDataPath $(BUILD_DIR) build
 	xcrun simctl boot "$(SIMULATOR)" 2>/dev/null || true
-	open -a Simulator
+	open -a Simulator 2>/dev/null || true
 	xcrun simctl install booted $(SIM_APP)
 	xcrun simctl launch booted $(BUNDLE_ID)
 

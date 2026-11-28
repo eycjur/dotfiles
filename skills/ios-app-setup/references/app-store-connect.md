@@ -21,7 +21,7 @@
 | 用途 | 場所（なければ同等を探す／作る） |
 |------|------|
 | App Store Connect 入力文言の下書き・控え | `marketing/app-store-metadata.md` |
-| スクリーンショット用素材・エディタ | `marketing/screenshots/` など |
+| スクリーンショット用素材・加工済み・録画・エディタ | `app-store-assets/`（素材・加工済み・録画）、`marketing/screenshots/`（エディタ）など |
 | サポート・プライバシーページ | Pages 用 submodule / 公開リポジトリ |
 | バージョン番号 | `project.yml` の `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`（または Info.plist 相当） |
 | アップロード | `make upload ASC_KEY_PATH=... ASC_KEY_ID=... ASC_ISSUER_ID=...`（[Makefile テンプレート](../templates/Makefile)） |
@@ -52,13 +52,29 @@
 
 ## スクリーンショット
 
-加工は [release-and-support.md](release-and-support.md) の「ストア用スクリーンショット」（[ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots)）。
+- **新しい UI では、スクリーンショットはバージョンページではなく「アセットライブラリ」（`/apps/<appleId>/distribution/asset-library`）にある**。バージョンページに出ているドロップゾーンはカスタムヘッダ用の別物なので、更新漏れに気づきにくい。アセット一覧の「変更済み」日付で、前回提出から更新されているかを確かめる
+- 自動撮影・配置・録画は [release-and-support.md](release-and-support.md) の「ストア用スクリーンショットの自動撮影」
+
+加工は [release-and-support.md](release-and-support.md) の「ストア用スクリーンショットの加工」（[ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots)）。
 
 - 見出しは結果の約束を避け、機能で言えることにする。価格表現を入れない
 - 実機キャプチャは写真アプリの縮小コピーではなく原本（十分な解像度）を使う
 - JSON を直接編集したら Export 前に必ずリロード（localStorage 先行描画のため）
 - 出力確認はファイル更新時刻ではなく中身で判断する（zip 展開は元の時刻を引き継ぐ）
 - この環境にブラウザが無いときは、書き出し PNG を Read で見て確認する
+
+## 入力済みの内容を読む
+
+現行値の読み出しは [asc-cli.md](asc-cli.md) の `asc` CLI を使う。**CLI も API キーも無い場合に限り**、ログイン済みブラウザから ASC の内部 API（非公式のため仕様変更の可能性あり）を読み取りだけに使う。ロケールを切り替えて画面を辿るより取りこぼしがない。
+
+- バージョン一覧 `/iris/v1/apps/<appleId>/appStoreVersions`
+- 全ロケールの文言 `/iris/v1/appStoreVersions/<versionId>/appStoreVersionLocalizations`
+- 名前・サブタイトル `/iris/v1/apps/<appleId>/appInfos?include=appInfoLocalizations`
+- ビルド一覧 `/iris/v1/apps/<appleId>/builds`
+- 配信地域 `/iris/v1/apps/<appleId>/appAvailabilityV2?include=territoryAvailabilities`
+- アクセシビリティ申告 `/iris/v1/apps/<appleId>/accessibilityDeclarations`
+
+書き込みはこの経路で行わない（`asc` CLI か画面を使う）。
 
 ## 今後の方針の追記
 

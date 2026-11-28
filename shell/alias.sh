@@ -155,29 +155,56 @@ alias tprune='tmux kill-server'
 vprune() {
     unset HISTFILE
 
-    # Docker
-    if command -v docker >/dev/null; then
+    # Docker（デーモン起動中のみ）
+    if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
         docker builder prune -f
         docker scout cache prune --sboms -f
     fi
 
     # パッケージキャッシュ
-    command -v brew >/dev/null && brew cleanup -s
-    command -v uv   >/dev/null && uv cache clean
-    command -v pip  >/dev/null && pip cache purge
-    command -v pnpm >/dev/null && pnpm store prune
-    command -v yarn >/dev/null && yarn cache clean
+    command -v brew    >/dev/null && brew cleanup -s --prune=all
+    command -v uv      >/dev/null && uv cache clean
+    command -v pip     >/dev/null && pip cache purge
+    command -v pnpm    >/dev/null && pnpm store prune
+    command -v yarn    >/dev/null && yarn cache clean
+    command -v go      >/dev/null && go clean -cache -testcache -modcache
+    command -v mise    >/dev/null && mise prune -y
+    command -v limactl >/dev/null && limactl prune
+    command -v trivy   >/dev/null && trivy clean --all
 
-    # npm
+    # npm（cache clean では _npx が残る）
     if command -v npm >/dev/null; then
         npm cache clean --force || {
             sudo chown -R "$(id -u):$(id -g)" "$HOME/.npm" &&
             npm cache clean --force
         }
     fi
+    rm -rfv -- ~/.npm/_npx
+
+    # Python（poetry cache clear では artifacts が残る）
+    rm -rfv -- ~/Library/Caches/pypoetry/{artifacts,cache} \
+        ~/Library/Caches/com.apple.python \
+        "$HOME/Library/Application Support/virtualenv"
+
+    # Xcode
+    if command -v xcrun >/dev/null; then
+        rm -rfv -- ~/Library/Developer/Xcode/DerivedData
+        xcrun simctl delete unavailable
+    fi
 
     # VS Code・Cursor
-    rm -rfv -- "$HOME/Library/Application Support/"{Code,Cursor}/User/History
+    local app
+    for app in Code Cursor; do
+        local base="$HOME/Library/Application Support/$app"
+        rm -rfv -- "$base/User/History" \
+            "$base/logs" \
+            "$base/Crashpad/completed" \
+            "$base"/User/workspaceStorage/*/ms-vscode.js-debug/.profile(N)
+    done
+    rm -rfv -- ~/Library/Caches/com.todesktop.230313mzl4w4u92.ShipIt
+
+    # Google Driveログ
+    rm -rfv -- "$HOME/Library/Application Support/Google/DriveFS/Logs"
 
     # シェル・Python
     rm -fv -- ~/.zsh_history ~/.python_history

@@ -57,6 +57,65 @@ components.queryItems = [
 - **提出の自律実行・判断ルール**は [app-store-connect.md](app-store-connect.md)、**全項目の一覧と決め方**は [app-store-connect-fields.md](app-store-connect-fields.md) を読む
 - **ストア用スクリーンショットの加工**は [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) を使う（`npx skills add ParthJadhav/app-store-screenshots` でエージェント用スキルを入れ、シミュレータ等の生キャプチャからストア向けスライドを作る）。方針は [app-store-connect.md](app-store-connect.md) の「スクリーンショット」節
 
+## ストア用スクリーンショットの自動撮影
+
+シミュレータの画面遷移を手でなぞると、ロケール×枚数ぶんの手数がかかり、撮り直しのたびに再現性も落ちる。**起動引数で開く画面を指定する仕組み**を入れると1コマンドで全スライドを撮れる。XCUITest より軽く、UI 要素の指定も `.xcresult` からの取り出しも要らない。
+
+- `#if DEBUG` の enum（例: `CaptureScreen`）を用意し、`ProcessInfo.processInfo.arguments` から `-captureScreen <画面名>` を読む。ルート View の `.task` で該当画面を開く。Release ビルドには入らないので公開版の挙動は変わらない
+- 起動引数は UserDefaults の引数ドメイン（`-AppleLanguages` と同じ仕組み）でも読めるが、反映されないことがあるため `ProcessInfo` を直接見る
+- **`simctl launch --terminate-running-process` を必ず付ける**。`terminate` と `launch` を別コマンドに分けると、終了しきっていないプロセスの再開扱いになって起動引数が無視され、前の画面が撮れてしまう
+- **バックグラウンドセッションを持つアプリは、終了後に OS が引数なしで再起動することがある**（例: `CLBackgroundActivitySession`）。撮影モードの起動ログに「どの画面指定で起動したか」を必ず出し、引数が渡っていないのか画面が出ていないのかを切り分けられるようにする（必要なら撮影モードではバックグラウンドセッションを開始しない）
+- `simctl launch` はプロセス起動の時点で戻り、UI 描画の完了を待たない。**画面描画や非同期読み込み（地図タイル・通信等）が終わるまで十分に待つ**（例: 通常画面は数秒〜十数秒、地図など外部読込がある画面は長めに取る）。短いと起動中の画面（LaunchScreen）が写る
+- **App Group の共有コンテナは、アプリが一度 `containerURL(forSecurityApplicationGroupIdentifier:)` を呼ぶまで作られない**。インストール直後にデータをシードすると失敗するため、コンテナが見つからなければ一度空起動させてから取り直す
+- `simctl get_app_container <dev> <bundle> <group-id>` を受け付けない環境があるため、`simctl get_app_container <dev> <bundle> groups` で「グループID〈TAB〉パス」の一覧を取って引き当てる
+- **撮影中は権限要求ダイアログや未許可バナーを抑止する**。許可ダイアログは全カットに写り込む。位置情報など TCC 管理の権限は `xcrun simctl privacy <dev> grant <service> <bundle>` で事前付与できるが、TCC 管理外の権限（例: AlarmKit 等）は付与できない。撮影モードでは要求自体をスキップし、UI 上も許可済み扱いにしておく
+- **シードしたテストデータが起動直後に自動発火・自動消費されないようにする**（例: 位置情報トリガーなら `simctl location set` の現在地から判定範囲外に置く、時刻トリガーなら十分先の時刻にする）
+- ステータスバーは `xcrun simctl status_bar <dev> override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3` で整える
+- Debug ビルドでバージョン表示に `(betaN)` のような開発用表記を付けている場合、バージョン情報画面を撮るときにそのまま写り込まないようにする（撮影モード時は公開表記にするか、Release ビルドで撮る）
+- 撮った PNG は直接確認し、解像度・価格表現の混入・画面の過不足・各ロケールの対応をチェックする
+- 地図や第三者データを含む画面では、重ねた UI が**ロゴや帰属表示を隠していないか**確認する（例: Google Maps なら `GMSMapView.padding` で下部の重なりを避ける）
+
+### 成果物の置き場所
+
+既存構成がなければ、**生キャプチャ・書き出したスライド・録画はリポジトリ直下の `app-store-assets/` のような浅い場所に集約する**（既存構成がある場合はそれに合わせる）。
+
+```
+app-store-assets/
+  screenshots_original/{ja,en}/NN.png        アプリ画面そのまま（撮影スクリプトの出力先）
+  screenshots_edited/<解像度>/{ja,en}/*.png  加工後（ストアに上げるもの）
+  demo-<ロケール>.mp4                        録画（gitignore）
+```
+
+- 加工に [app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) の Next.js エディタを使うと、既定では生キャプチャが `marketing/screenshots/public/screenshots/apple/iphone/<locale>/NN.png` のように深い階層になる。人が何度も開くファイルがツールの内部構造に埋もれないよう、実体は浅い場所に置く
+- **素材と提出物が一目で区別できる名前にする**。`screenshots_original` / `screenshots_edited` のように対で命名すると隣り合って並び、どちらをストアに上げるのか迷わない
+- Next.js は `public/` 配下しか静的配信できないため、`public/shots` などを実体へのシンボリックリンクにし、`app-store-screenshots.json` の参照を `/shots/{locale}/NN.png` に変える
+- 既にコミット済みのファイルを動かすときは `git mv` を使い、リネームとして履歴に残す
+- **加工済みの画像は素材より古くなりやすい**。アプリの画面を撮り直したら再出力し、提出前に更新日時だけでなく画像の中身も最新画面と一致しているか確認する
+
+### 審査用の画面録画
+
+`xcrun simctl io <dev> recordVideo out.mp4 --codec h264` でシミュレータの録画ができる。撮影モードの起動引数と `simctl location` を組み合わせれば、位置情報の移動シナリオなども1コマンドで再現できる。
+
+- **`recordVideo` は画面が変化したフレームだけを符号化する**。静止画面を長く録っても数フレームの短い動画になり、**動画の尺は実時間ではなく「変化があった時間」**を表す。実時間と合わないことを不具合と誤認しない
+- 同じ理由で、**動画は最後の視覚的変化で終わる**。撮りたい変化が最後にある場合、後ろに待ち時間を足しても尺は伸びない。「録画が途中で切れた」ように見えるときは、`ffmpeg -sseof -1 -i out.mp4 -vf fps=6 f%02d.png` のように末尾を細かく展開して確かめる（粗いサンプリングだと一瞬の変化を見落とす）
+- 位置情報の移動再現は `xcrun simctl location <dev> start --speed <m/s> <lat1,lon1> <lat2,lon2>`（出発点は判定範囲外に置く）
+- **シミュレータで動かない機能は撮れない**。例えば AlarmKit の予約・発火、プッシュ通知、カメラ、Bluetooth など実機固有の機能を含む場面はシミュレータ録画で再現できない
+- `simctl` にはタップ操作を注入する手段がない。操作自体を自動録画したい場合は XCUITest（UI テストターゲット）が要るが、地図 SDK のビューなどアクセシビリティ要素が露出しない UI は座標依存の脆いテストになりやすい。実機でしか撮れない機能が1つでもあるなら、XCUITest に投資せず実機収録に寄せる
+- 録画ファイルは数MB〜数十MBになるため `.gitignore` に追加する
+
+### 実機での収録
+
+バックグラウンド動作の実演（[Guideline 2.5.4](https://developer.apple.com/app-store/review/guidelines/#2.5.4)）やシミュレータ非対応機能の確認は、実機の iOS 画面収録で撮る。
+
+- **提出するビルドで撮る**（TestFlight 版が確実）。Debug ビルドは開発用のバージョン表記（例: `(betaN)`）などが写り込む
+- **初回起動や許可ダイアログを収録に含める場合は、アプリを完全削除してから入れ直す**。オンボーディング完了フラグ等のデータを残す再インストールでは、事前説明や許可ダイアログがスキップされる（通知許可など OS がしばらく記憶する権限が出ないときは端末を再起動する）
+- 英語対応アプリなら、審査担当者が追いやすいよう端末のアプリ別言語設定を **English** にして撮る（日本語のみ対応のアプリは日本語のままでよい）
+- 集中モード・おやすみモードをオフにし、画面収録のマイクはオフにする
+- バックグラウンド動作を示す場合は、**ホーム画面から起動 → 権限許可 → 機能の設定／開始 → ホーム画面へ戻る（またはロック） → バックグラウンドでの動作・発火**までを1本の連続した録画にする
+- **設定直後にフォアグラウンドのまま発火する条件で撮らない**。ホーム画面に戻ってから条件を満たして動作する状態を作る（例: 位置情報トリガーなら判定範囲外から始める）
+- ファイルが大きすぎる場合は `ffmpeg -i in.mov -vf scale=-2:1280 -crf 28 -pix_fmt yuv420p out.mp4` で圧縮する
+- 添付は `asc review attachments-upload --review-detail <id>`、または App Store Connect の App Review 情報画面から行う
+
 ## ローカライズ
 
 - 対応言語は「日本語のみ」か「日本語＋英語」のどちらかにする。海外でも利用可能な内容なら日本語＋英語、国内利用が前提の内容（日本固有のサービス・制度に依存する等）なら日本語のみと判断してよい。判断がつかない場合はユーザーに確認する

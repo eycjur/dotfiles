@@ -2,6 +2,15 @@
 
 依頼に関係する項目だけを使う。以下の識別子・構成は個人環境の既定値であり、既存プロジェクトやユーザーの指定を優先する。
 
+## Xcode の導入と前提確認
+
+ビルドやシミュレータが動かないときは、コードより先に環境を疑う。
+
+- **初回インストール後はライセンス同意が要る**: `sudo xcodebuild -license accept`（必要なら `sudo xcodebuild -runFirstLaunch` も）。未同意だと `xcodegen`・`simctl`・`xcodebuild` のビルドがまとめて失敗する一方、`xcodebuild -version` だけは答えるため「Xcode は入っているのに何も動かない」という紛らわしい状態になる
+- **Simulator.app が同梱されない環境がある**: Xcode 27 以降など `Simulator.app` が無い環境では `open -a Simulator` が失敗する。ビルド・インストール・起動・撮影は `simctl` で完結できるため GUI に依存しない
+- **シミュレータランタイムはディスクイメージで管理される**: `Profiles/Runtimes/` が空でも導入済みのことがあるため、導入状況は `xcrun simctl list runtimes` で確認する（実体は `/Library/Developer/CoreSimulator/Images/` と `images.plist`）。未導入なら `xcodebuild -downloadPlatform iOS`（権限が必要なら `sudo`）
+- **デバイス名は一覧と一致させる**: `xcrun simctl list devices available` で確認し、`-destination 'platform=iOS Simulator,name=<名前>'` と一致させる
+
 ## プロジェクト生成（XcodeGen + Makefile）
 
 新規プロジェクトで生成方式の指定がなければ、`.xcodeproj` をgit管理せず、`project.yml` から XcodeGen で生成する運用を推奨する。既存プロジェクトはその管理方式に従う。
@@ -84,3 +93,17 @@ schemes:
 
 - 発火時刻計算・バージョン比較などの純粋ロジックを Xcode なしでもテストしたい場合は、Foundation のみに依存するファイルに分離し、`Package.swift` を併設する。既存のテスト構成で十分なら増やさない
 - テストは `make test`（`swift test`）で実行する — Xcodeがない環境（Linux CI含む）でも回る
+
+## ビルドしないと分からないこと
+
+- **enum に case を足したら、`switch` の網羅性はビルドで検証する**。使用箇所を grep しても、変数経由の `switch`（例: `switch item.kind`）は漏れる
+- `xcodebuild` を回せない環境で `swiftc -typecheck` を代用する場合、SwiftUI やマクロ・SDK モジュール依存のファイルでは二次エラーが雪崩を打って `switch must be exhaustive` のような本物のエラーが埋もれる。「通れば安心、落ちたらビルドで確認する」と割り切る
+
+## 永続データの後方互換
+
+保存済みデータを読めなくすると、ユーザーの設定が黙って消える。
+
+- `Codable` な enum の **`rawValue` は資産**。改名・削除すると既存データのデコードが失敗する。一方 `displayName` などの表示用文字列は永続化されないので自由に変えてよい
+- **`decodeIfPresent` はキーが無いときだけ `nil` を返し、値が壊れているときは `throw` する**。要素ひとつの失敗が配列全体のデコード失敗に伝播するため、「読み込み失敗なら空配列」とフォールバックする実装では**保存済みデータが丸ごと消える**
+- 分類や選択肢を増やすときは、既存の `case` を残したまま新しい `case` を足す。やむを得ず値を変えるならデコード側に旧値の読み替えを入れる
+- 過去バージョンが保存した JSON の実物をテストフィクスチャに固定し、デコードできることをテストで確かめる
