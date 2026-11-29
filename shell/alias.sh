@@ -95,12 +95,25 @@ set_alias_if_success "diff" "difft"
 # ls / cat は上のエイリアスが、関数を読むときに展開される。
 # eza があれば eza、なければ ls。bat があれば bat、なければ cat。
 lc() {
-  local target="${1:-.}"
+  local target="."
+
+  if [[ $# -gt 0 ]]; then
+    if [[ "$1" != -* || -d "$1" || -f "$1" ]]; then
+      target="$1"
+      shift
+    elif [[ $# -ge 2 ]]; then
+      local last="${@:$#}"
+      if [[ "$last" != -* && ( -d "$last" || -f "$last" ) ]]; then
+        target="$last"
+        set -- "${@:1:$(( $# - 1 ))}"
+      fi
+    fi
+  fi
 
   if [[ -d "$target" ]]; then
-    ls "$target"
+    ls "$@" -- "$target"
   elif [[ -f "$target" ]]; then
-    cat "$target"
+    cat "$@" -- "$target"
   else
     echo "Not found: $target" >&2
     return 1
@@ -154,6 +167,9 @@ alias hprune='herdr workspace list | jq -r ".result.workspaces[].workspace_id" |
 alias tprune='tmux kill-server'
 vprune() {
     unset HISTFILE
+    # zsh でも bash と同じく、一致しない glob はそのまま rm に渡す（rm -f が無視する）。
+    # rm dir/* の確認（sure you want to delete all ...）も出さない。
+    [ -n "$ZSH_VERSION" ] && setopt local_options no_nomatch rm_star_silent
 
     # Docker（デーモン起動中のみ）
     if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
@@ -181,10 +197,17 @@ vprune() {
     fi
     rm -rfv -- ~/.npm/_npx
 
-    # Python（poetry cache clear では artifacts が残る）
-    rm -rfv -- ~/Library/Caches/pypoetry/{artifacts,cache} \
-        ~/Library/Caches/com.apple.python \
-        "$HOME/Library/Application Support/virtualenv"
+    # ユーザーのキャッシュ・ログ（各アプリが再生成する）
+    rm -rfv -- ~/Library/Caches/* ~/Library/Logs/*
+
+    # Python
+    rm -rfv -- "$HOME/Library/Application Support/virtualenv"
+
+    # Jupyter の実行時ファイル（停止済みサーバーの接続情報・トークン）
+    rm -rfv -- ~/Library/Jupyter/runtime/*
+
+    # Google / Edge の自動更新履歴
+    rm -fv -- "$HOME/Library/Application Support"/{Google/GoogleUpdater,Microsoft/EdgeUpdater}/updater_history.jsonl*
 
     # Xcode
     if command -v xcrun >/dev/null; then
@@ -199,12 +222,15 @@ vprune() {
         rm -rfv -- "$base/User/History" \
             "$base/logs" \
             "$base/Crashpad/completed" \
-            "$base"/User/workspaceStorage/*/ms-vscode.js-debug/.profile(N)
+            "$base"/{Cache,CachedData,CachedExtensions,CachedExtensionVSIXs,CachedProfilesData,GPUCache,"Code Cache","Service Worker/CacheStorage"} \
+            "$base"/User/workspaceStorage/*/ms-vscode.js-debug/.profile
     done
-    rm -rfv -- ~/Library/Caches/com.todesktop.230313mzl4w4u92.ShipIt
 
     # Google Driveログ
     rm -rfv -- "$HOME/Library/Application Support/Google/DriveFS/Logs"
+
+    # Wrangler のデバッグログ（API キー入りのリクエスト URL が残る）
+    rm -rfv -- ~/Library/Preferences/.wrangler/logs
 
     # シェル・Python
     rm -fv -- ~/.zsh_history ~/.python_history
@@ -213,7 +239,46 @@ vprune() {
     rm -rfv -- ~/.claude/history.jsonl \
         ~/.claude/paste-cache \
         ~/.codex/history.jsonl \
-        ~/.codex/logs_*.sqlite*(N)
+        ~/.codex/logs_*.sqlite*
+}
+
+# どこで実行しても $HOME を gitleaks で走査し、結果を ./gitleaks.log に出す。
+# 上限サイズ超過・権限不足で読み飛ばした旨の警告は表示しない。
+# 事前に vprune で不要なファイルを削除しておくことを推奨。
+vscan() {
+    gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'EOF' 2>&1 | command grep --line-buffered -v -E 'skipping file: too large|permission denied' | tee gitleaks.log
+[extend]
+useDefault = true
+
+# 1) 自分の秘密が入らない場所
+[[allowlists]]
+paths = [
+    # キャッシュ
+    '(?i)(^|[/.])(caches?|_cacache|__pycache__|CacheStorage|Code Cache|ScriptCache|Local Storage/leveldb)/',
+    # 外部から入れたコード・テスト用データ
+    '(?i)(^|/)(extensions|node_modules|site-packages|[.](venv|tox|next)|[.]nvm/versions|mise/installs|go/pkg/mod|pnpm/store|antigen/bundles|plugins/marketplaces|[.]tmp/plugins|tests?|testdata|fixtures)/',
+    # アプリ本体・ビルド生成物
+    '(?i)([.]app/Contents|[.]appbundle|_CodeSignature|DerivedData|Build/Intermediates[.]noindex)/',
+    # VM・シミュレータ
+    'Library/(Application Support/(com[.]docker[.]sandboxes|Claude/vm_bundles|cloud-code/api-metadata)|Developer/Core(Device|Simulator))/',
+    # 自分の出力・バイナリ
+    '(^|/)gitleaks[.]log$',
+    '[.](asar|pak|erofs|img|raw|qcow2|vmdk|dmg|iso|onnx|tflite|mil|sst|ldb|pptx|docx|xlsx|pdf|zip|jar|dylib|vscdb(-wal|-shm)?|sqlite3-wal)$'
+]
+
+# 2) ログ中の generic-api-key（UUID・一時トークンが大半）。固有形式のルールは検出を続ける
+[[allowlists]]
+targetRules = ["generic-api-key"]
+paths = ['(^|/)Logs?/', '[.](log|ips|zenc)$']
+
+# 3) 値の形による generic-api-key の誤検知（beta フラグ名、keybindings のキー操作）
+[[allowlists]]
+targetRules = ["generic-api-key"]
+regexes = [
+    '^[a-z]+(-[a-z0-9]+)*-20\d{2}-\d{2}-\d{2}$',
+    '^[a-z]+(\+[a-z0-9\[\]\-]+)+$'
+]
+EOF
 }
 
 
