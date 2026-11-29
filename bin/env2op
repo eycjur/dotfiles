@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# .env を 1Password Environments に移行し、すべて成功したら元ファイルを削除する。
+# 使い方: env2op [env_file]  (省略時はカレントディレクトリの .env)
+file="${1:-.env}"
+[[ -f "$file" ]] || exit 1
+
+# 1Password の環境名には、対象ファイルが置かれている親ディレクトリ名（実パス基準）を使う
+name="$(basename "$(cd "$(dirname "$file")" && pwd -P)")"
+
+op environment create "$name"
+
+# 末尾改行がない最終行も取りこぼさないよう || [[ -n "$key" ]] を付ける
+while IFS='=' read -r key value || [[ -n "$key" ]]; do
+    # 空行とコメント行をスキップ
+    [[ -z "$key" || "$key" == \#* ]] && continue
+
+    # 特殊文字や改行を含む値でも安全に渡すため、jq で JSON 化して stdin から渡す
+    printf '%s' "$value" | jq -Rs '{value: .}' |
+        op environment secret create "$key" - \
+            --environment "$name"
+done < "$file"
+
+# すべてのシークレット登録が成功した場合のみ、平文の元ファイルを削除する
+rm -- "$file"

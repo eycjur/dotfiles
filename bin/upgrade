@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# パッケージ更新（formula / cask / mise / Claude Code / Codex / uv）
+# brew upgrade は --cask を付けない。--greedy で :latest と auto_updates の cask も含める。
+# 確認プロンプトが既定なので -y を付ける。
+
+if command -v brew >/dev/null 2>&1; then
+    brew update && brew upgrade --greedy -y
+fi
+if command -v mise >/dev/null 2>&1; then
+    mise upgrade --global --bump
+fi
+if command -v claude >/dev/null 2>&1; then
+    claude update
+fi
+if command -v codex >/dev/null 2>&1; then
+    codex update
+fi
+if command -v uv >/dev/null 2>&1; then
+    uv tool upgrade --all && uv python upgrade
+fi

@@ -33,6 +33,16 @@ done
 echo "create symbolic link: shell"
 ln -sfn "${DOT_DIR}/shell" ~/shell
 
+# bin の実行スクリプトを ~/.local/bin にシンボリックリンク
+mkdir -p ~/.local/bin
+for file in "${DOT_DIR}"/bin/*; do
+    if [ -f "${file}" ]; then
+        chmod +x "${file}"
+        ln -sf "${file}" ~/.local/bin/"$(basename "${file}")"
+        echo "create symbolic link: .local/bin/$(basename "${file}")"
+    fi
+done
+
 # 設定を読み込んで適用する
 set +u
 if [ -n "${ZSH_VERSION:-}" ]; then

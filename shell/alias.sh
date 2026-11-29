@@ -55,7 +55,6 @@ alias psa="ps aucr"
 # cd -q にすると zsh の chpwd_recent_dirs が履歴に残さない
 mkcd() { mkdir -p "$@" && cd "$1"; }
 groot() { cd "$(git rev-parse --show-toplevel)"; }
-secret-shell() { op run --env-file="$PWD/.env" -- zsh; }
 alias clear="clear && printf '\e[3J'"
 alias drmia='docker rmi $(docker images -q)'
 
@@ -92,8 +91,7 @@ set_alias_if_success "vim" "nvim"
 set_alias_if_success "vi" "vim"
 set_alias_if_success "diff" "difft"
 
-# ls / cat は上のエイリアスが、関数を読むときに展開される。
-# eza があれば eza、なければ ls。bat があれば bat、なければ cat。
+# 対象がディレクトリなら一覧表示、ファイルなら内容表示を行う。
 lc() {
   local target="."
 
@@ -158,139 +156,12 @@ alias sw="git sw"
 alias log="git graph"
 alias gopen='open $(git config --get remote.origin.url)'
 
-# パッケージ更新（formula / cask / mise / Claude Code / Codex / uv）
-# brew upgrade は --cask を付けない。--greedy で :latest と auto_updates の cask も含める。
-# 確認プロンプトが既定なので -y を付ける。
-upgrade() {
-  is_command_exists brew && { brew update && brew upgrade --greedy -y || return; }
-  is_command_exists mise && { mise upgrade --global --bump || return; }
-  is_command_exists claude && { claude update || return; }
-  is_command_exists codex && { codex update || return; }
-  is_command_exists uv && { uv tool upgrade --all && uv python upgrade || return; }
-}
-
 # 掃除系コマンド
 alias dprune='(docker stop $(docker ps -q) || true) && docker system prune --volumes -af && docker volume prune -af'
 alias dcprune='docker compose down --rmi all --volumes --remove-orphans'
 alias gprune="git fetch && git branch --merged | grep -v 'main' | grep -v 'develop' | grep -v '\*' | xargs git branch -d && git gc"
 alias hprune='herdr workspace list | jq -r ".result.workspaces[].workspace_id" | while read -r id; do herdr workspace close "$id"; done'
 alias tprune='tmux kill-server'
-vprune() {
-    unset HISTFILE
-    # zsh でも bash と同じく、一致しない glob はそのまま rm に渡す（rm -f が無視する）。
-    # rm dir/* の確認（sure you want to delete all ...）も出さない。
-    [ -n "$ZSH_VERSION" ] && setopt local_options no_nomatch rm_star_silent
-
-    # Docker（デーモン起動中のみ）
-    if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
-        docker builder prune -f
-        docker scout cache prune --sboms -f
-    fi
-
-    # パッケージキャッシュ
-    command -v brew    >/dev/null && brew cleanup -s --prune=all
-    command -v uv      >/dev/null && uv cache clean
-    command -v pip     >/dev/null && pip cache purge
-    command -v pnpm    >/dev/null && pnpm store prune
-    command -v yarn    >/dev/null && yarn cache clean
-    command -v go      >/dev/null && go clean -cache -testcache -modcache
-    command -v mise    >/dev/null && mise prune -y
-    command -v limactl >/dev/null && limactl prune
-    command -v trivy   >/dev/null && trivy clean --all
-
-    # npm（cache clean では _npx が残る）
-    if command -v npm >/dev/null; then
-        npm cache clean --force || {
-            sudo chown -R "$(id -u):$(id -g)" "$HOME/.npm" &&
-            npm cache clean --force
-        }
-    fi
-    rm -rfv -- ~/.npm/_npx
-
-    # ユーザーのキャッシュ・ログ（各アプリが再生成する）
-    rm -rfv -- ~/Library/Caches/* ~/Library/Logs/*
-
-    # Python
-    rm -rfv -- "$HOME/Library/Application Support/virtualenv"
-
-    # Jupyter の実行時ファイル（停止済みサーバーの接続情報・トークン）
-    rm -rfv -- ~/Library/Jupyter/runtime/*
-
-    # Google / Edge の自動更新履歴
-    rm -fv -- "$HOME/Library/Application Support"/{Google/GoogleUpdater,Microsoft/EdgeUpdater}/updater_history.jsonl*
-
-    # Xcode
-    if command -v xcrun >/dev/null; then
-        rm -rfv -- ~/Library/Developer/Xcode/DerivedData
-        xcrun simctl delete unavailable
-    fi
-
-    # VS Code・Cursor
-    local app
-    for app in Code Cursor; do
-        local base="$HOME/Library/Application Support/$app"
-        rm -rfv -- "$base/User/History" \
-            "$base/logs" \
-            "$base/Crashpad/completed" \
-            "$base"/{Cache,CachedData,CachedExtensions,CachedExtensionVSIXs,CachedProfilesData,GPUCache,"Code Cache","Service Worker/CacheStorage"} \
-            "$base"/User/workspaceStorage/*/ms-vscode.js-debug/.profile
-    done
-
-    # Google Driveログ
-    rm -rfv -- "$HOME/Library/Application Support/Google/DriveFS/Logs"
-
-    # Wrangler のデバッグログ（API キー入りのリクエスト URL が残る）
-    rm -rfv -- ~/Library/Preferences/.wrangler/logs
-
-    # シェル・Python
-    rm -fv -- ~/.zsh_history ~/.python_history
-
-    # AIエージェント
-    rm -rfv -- ~/.claude/history.jsonl \
-        ~/.claude/paste-cache \
-        ~/.codex/history.jsonl \
-        ~/.codex/logs_*.sqlite*
-}
-
-# どこで実行しても $HOME を gitleaks で走査し、結果を ./gitleaks.log に出す。
-# 上限サイズ超過・権限不足で読み飛ばした旨の警告は表示しない。
-# 事前に vprune で不要なファイルを削除しておくことを推奨。
-vscan() {
-    gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'EOF' 2>&1 | command grep --line-buffered -v -E 'skipping file: too large|permission denied' | tee gitleaks.log
-[extend]
-useDefault = true
-
-# 1) 自分の秘密が入らない場所
-[[allowlists]]
-paths = [
-    # キャッシュ
-    '(?i)(^|[/.])(caches?|_cacache|__pycache__|CacheStorage|Code Cache|ScriptCache|Local Storage/leveldb)/',
-    # 外部から入れたコード・テスト用データ
-    '(?i)(^|/)(extensions|node_modules|site-packages|[.](venv|tox|next)|[.]nvm/versions|mise/installs|go/pkg/mod|pnpm/store|antigen/bundles|plugins/marketplaces|[.]tmp/plugins|tests?|testdata|fixtures)/',
-    # アプリ本体・ビルド生成物
-    '(?i)([.]app/Contents|[.]appbundle|_CodeSignature|DerivedData|Build/Intermediates[.]noindex)/',
-    # VM・シミュレータ
-    'Library/(Application Support/(com[.]docker[.]sandboxes|Claude/vm_bundles|cloud-code/api-metadata)|Developer/Core(Device|Simulator))/',
-    # 自分の出力・バイナリ
-    '(^|/)gitleaks[.]log$',
-    '[.](asar|pak|erofs|img|raw|qcow2|vmdk|dmg|iso|onnx|tflite|mil|sst|ldb|pptx|docx|xlsx|pdf|zip|jar|dylib|vscdb(-wal|-shm)?|sqlite3-wal)$'
-]
-
-# 2) ログ中の generic-api-key（UUID・一時トークンが大半）。固有形式のルールは検出を続ける
-[[allowlists]]
-targetRules = ["generic-api-key"]
-paths = ['(^|/)Logs?/', '[.](log|ips|zenc)$']
-
-# 3) 値の形による generic-api-key の誤検知（beta フラグ名、keybindings のキー操作）
-[[allowlists]]
-targetRules = ["generic-api-key"]
-regexes = [
-    '^[a-z]+(-[a-z0-9]+)*-20\d{2}-\d{2}-\d{2}$',
-    '^[a-z]+(\+[a-z0-9\[\]\-]+)+$'
-]
-EOF
-}
-
 
 if [ -n "${ZSH_VERSION:-}" ]; then
     # globalのalias (zsh only)

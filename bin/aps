@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Claude Code のセッションと内部の background task / shell / subagent を監視する。
+
+使い方: aps [-a|--all] [-1]
+  -a, --all : 終了済みセッション・完了済みタスクも表示
+  -1        : 1 回だけ表示して終了（パイプ時は自動で 1 回）
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+DONE = {"completed", "failed", "killed", "stopped", "done", "expired"}
+MONITOR_DEFAULT_TIMEOUT_MS = 300000   # Monitor の timeout_ms の既定（5 分）
+HOME = str(Path.home())
+CONFIG_DIR = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+TAG_ID_RE = re.compile(r"<task-id>\s*(.*?)\s*</task-id>")
+TAG_STATUS_RE = re.compile(r"<status>\s*(.*?)\s*</status>")
+NOTIF_RE = re.compile(r"<task-notification>.*?</task-notification>", re.DOTALL)
+OUT_PATH_RE = re.compile(r"Output is being written to:\s*(\S+?)\.?(?:\s|$)")
+EXITED_RE = re.compile(r"\[exited with code (-?\d+)\]")
+# path -> (mtime_ns, size, raw_tasks, last_tool)
+_CACHE: dict[str, tuple[int, int, dict[str, dict], str]] = {}
+
+
+def extract_text(content: object) -> str:
+    """文字列または content ブロック配列からテキストを結合して取り出す。"""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for b in content:
+            if isinstance(b, str):
+                parts.append(b)
+            elif isinstance(b, dict):
+                t = b.get("text") if isinstance(b.get("text"), str) else b.get("content")
+                if isinstance(t, str):
+                    parts.append(t)
+        return "\n".join(parts)
+    return ""
+
+
+def clean(v: object, limit: int = 80) -> str:
+    s = "".join(c if c.isprintable() else " " for c in str(v or ""))
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+def pid_alive(pid: object) -> bool:
+    if not isinstance(pid, int):
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        # PermissionError（他ユーザーに再利用された PID）も自分のセッションではないため除外
+        return False
+
+
+def parse_ts(v: object) -> float | None:
+    if isinstance(v, (int, float)):
+        return v / 1000.0 if v > 1e11 else float(v)
+    if isinstance(v, str) and v:
+        try:
+            return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    return None
+
+
+def fmt_age(ts: float | None, now: float) -> str:
+    if ts is None:
+        return "-"
+    s = max(0, int(now - ts))
+    if s < 60:
+        return f"{s}s"
+    m, s = divmod(s, 60)
+    if m < 60:
+        return f"{m}m{s:02d}s"
+    h, m = divmod(m, 60)
+    return f"{h}h{m:02d}m"
+
+
+def session_state(raw: dict) -> str:
+    state = raw.get("state") or raw.get("status") or "unknown"
+    reason = raw.get("waitingFor")
+    if reason and state in ("waiting", "blocked"):
+        return "idle" if reason == "dialog open" and state == "waiting" else str(reason)
+    return str(state)
+
+
+def load_sessions() -> list[dict]:
+    """claude agents --json と ~/.claude/sessions/<pid>.json を統合して返す。"""
+    merged: dict[str, dict] = {}
+
+    # 1. バックグラウンドセッション含む CLI 一覧
+    try:
+        items = json.loads(
+            subprocess.check_output(["claude", "agents", "--json", "--all"], stderr=subprocess.DEVNULL, timeout=5)
+        )
+    except Exception:
+        items = []
+    for s in items if isinstance(items, list) else []:
+        sid = str(s.get("sessionId") or s.get("id") or "")
+        state = session_state(s)
+        pid = s.get("pid")
+        alive = pid_alive(pid) if isinstance(pid, int) else state not in DONE
+        cwd = str(s.get("cwd") or "")
+        merged[sid or f"pid:{pid}:{cwd}"] = {
+            "id": sid,
+            "name": str(s.get("name") or s.get("id") or Path(cwd).name or "-"),
+            "cwd": cwd,
+            "state": state,
+            "alive": alive,
+        }
+
+    # 2. 起動中の対話セッション（~/.claude/sessions/<pid>.json、生存 PID のみ）
+    for p in sorted((CONFIG_DIR / "sessions").glob("*.json")):
+        try:
+            s = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not pid_alive(s.get("pid")):
+            continue
+        sid = str(s.get("sessionId") or "")
+        cwd = str(s.get("cwd") or "")
+        merged[sid or f"pid:{s['pid']}:{cwd}"] = {
+            "id": sid,
+            "name": str(s.get("name") or Path(cwd).name or sid[:8] or "-"),
+            "cwd": cwd,
+            "state": session_state(s),
+            "alive": True,
+        }
+
+    return list(merged.values())
+
+
+def shell_exited(path_str: str) -> str | None:
+    """shell 用 .output ファイル末尾の [exited with code N] から終了状態を補完する。"""
+    p = Path(path_str) if path_str else None
+    if not p or p.is_symlink() or not p.is_file():
+        return None
+    try:
+        with p.open("rb") as f:
+            f.seek(max(0, p.stat().st_size - 512))
+            m = EXITED_RE.search(f.read().decode("utf-8", errors="ignore"))
+        return ("completed" if int(m.group(1)) == 0 else "failed") if m else None
+    except OSError:
+        return None
+
+
+def read_tail(path: Path, size: int = 65536) -> str:
+    """ファイルの末尾 size バイトを文字列で返す（読めなければ空）。"""
+    try:
+        with path.open("rb") as f:
+            f.seek(max(0, path.stat().st_size - size))
+            return f.read().decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def last_line(path_str: str) -> str:
+    """shell の .output の最後の空でない行（終了コードの行は除く）。"""
+    lines = [l for l in read_tail(Path(path_str), 4096).splitlines() if l.strip() and not EXITED_RE.search(l)] if path_str else []
+    return lines[-1].strip() if lines else ""
+
+
+def last_text(jsonl_path: Path) -> str:
+    """subagent のトランスクリプトの末尾から、最後に書いた文章の 1 行目を取り出す。"""
+    for line in reversed(read_tail(jsonl_path).splitlines()):
+        if '"text"' not in line or '"assistant"' not in line:
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        for b in reversed((entry.get("message") or {}).get("content") or []):
+            if isinstance(b, dict) and b.get("type") == "text" and b.get("text", "").strip():
+                return b["text"].strip().splitlines()[0]
+    return ""
+
+
+def parse_tasks(jsonl_path: Path) -> tuple[dict[str, dict], str]:
+    """トランスクリプト JSONL からバックグラウンドタスク群と直近ツール名を抽出する。"""
+    key = str(jsonl_path)
+    try:
+        st = jsonl_path.stat()
+    except OSError:
+        return {}, ""
+
+    cached = _CACHE.get(key)
+    if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        tasks = {tid: dict(t, children=[]) for tid, t in cached[2].items()}
+        last_tool = cached[3]
+    else:
+        calls: dict[str, tuple[str, dict, float | None]] = {}
+        tasks = {}
+        last_tool = ""
+        markers = ('"tool_use"', '"tool_result"', '"toolUseResult"', "task-notification", '"queue-operation"')
+
+        try:
+            with jsonl_path.open("r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if not any(m in line for m in markers):
+                        continue
+                    try:
+                        entry = json.loads(line)
+                    except ValueError:
+                        continue
+                    ts = parse_ts(entry.get("timestamp"))
+                    etype = entry.get("type")
+                    content = (entry.get("message") or {}).get("content") if isinstance(entry.get("message"), dict) else None
+
+                    # assistant のツール呼び出しを記録
+                    if etype == "assistant" and isinstance(content, list):
+                        for b in content:
+                            if isinstance(b, dict) and b.get("type") == "tool_use":
+                                name = str(b.get("name") or "")
+                                last_tool = name or last_tool
+                                if b.get("id") and name in ("Bash", "Agent", "Task", "Monitor", "TaskStop"):
+                                    calls[b["id"]] = (name, b.get("input") or {}, ts)
+
+                    # user の tool_result / toolUseResult からバックグラウンド起動・停止を検出
+                    elif etype == "user":
+                        tr = entry["toolUseResult"] if isinstance(entry.get("toolUseResult"), dict) else {}
+                        tuid, rtext = "", ""
+                        if isinstance(content, list):
+                            for b in content:
+                                if isinstance(b, dict) and b.get("type") == "tool_result":
+                                    tuid = str(b.get("tool_use_id") or "")
+                                    rtext = extract_text(b.get("content"))
+                                    break
+                        cname, cinput, cts = calls.get(tuid, ("", {}, ts))
+
+                        if tr.get("backgroundTaskId"):
+                            tid = str(tr["backgroundTaskId"])
+                            m = OUT_PATH_RE.search(rtext)
+                            tasks[tid] = {
+                                "kind": "shell", "status": "running", "ts": cts,
+                                "desc": cinput.get("description") or cinput.get("command") or tid,
+                                "out": m.group(1) if m else "", "children": [],
+                            }
+                        elif tr.get("taskId") and cname in ("Monitor", "Workflow", ""):
+                            tid = str(tr["taskId"])
+                            tasks[tid] = {
+                                "kind": "workflow" if tr.get("workflowName") else "monitor",
+                                "status": "running", "ts": cts,
+                                "desc": cinput.get("description") or tr.get("workflowName") or cinput.get("command") or tid,
+                                "out": "", "children": [],
+                            }
+                            if cname == "Monitor" and cts is not None:
+                                # 期限切れの通知が記録に残らないことがあるので、起動時刻 + timeout_ms で期限を持つ
+                                timeout_ms = cinput.get("timeout_ms") or MONITOR_DEFAULT_TIMEOUT_MS
+                                tasks[tid]["expires"] = cts + float(timeout_ms) / 1000.0
+                        elif tr.get("agentId") and (tr.get("status") == "async_launched" or tr.get("isAsync") or cinput.get("run_in_background")):
+                            tid = str(tr["agentId"])
+                            atype = cinput.get("subagent_type") or ""
+                            tasks[tid] = {
+                                "kind": f"subagent:{atype}" if atype else "subagent",
+                                "status": "running", "ts": cts,
+                                "desc": cinput.get("description") or tid,
+                                "out": "", "children": [], "last_tool": "",
+                            }
+                        elif cname == "TaskStop" or tr.get("task_id"):
+                            tid = str(tr.get("task_id") or cinput.get("task_id") or "")
+                            if tid in tasks:
+                                tasks[tid]["status"] = "stopped"
+
+                    # task-notification で完了・失敗を反映（文字列・配列・複数ブロックに対応）。
+                    # subagent のトランスクリプトでは通知が attachment（type queued_command、本文は prompt）として残る
+                    attachment = entry.get("attachment") if isinstance(entry.get("attachment"), dict) else {}
+                    if etype == "queue-operation":
+                        notif = extract_text(entry.get("content"))
+                    elif etype == "user":
+                        notif = extract_text(content)
+                    elif etype == "attachment":
+                        notif = extract_text(attachment.get("prompt") or attachment.get("content"))
+                    else:
+                        notif = ""
+                    if "<task-id>" in notif:
+                        blocks = NOTIF_RE.findall(notif) or [notif]
+                        for block in blocks:
+                            tid_m, st_m = TAG_ID_RE.search(block), TAG_STATUS_RE.search(block)
+                            if tid_m and tid_m.group(1) in tasks and st_m:
+                                tasks[tid_m.group(1)]["status"] = st_m.group(1)
+        except OSError:
+            return {}, ""
+
+        _CACHE[key] = (st.st_mtime_ns, st.st_size, {tid: dict(t, children=[]) for tid, t in tasks.items()}, last_tool)
+
+    # .output の終了コードと Monitor の期限は、キャッシュと独立に毎回最新を確認する
+    now = time.time()
+    for t in tasks.values():
+        if t["kind"] == "shell" and t["status"] == "running":
+            t["status"] = shell_exited(t["out"]) or "running"
+        elif t["kind"] == "monitor" and t["status"] == "running" and t.get("expires") and now > t["expires"]:
+            t["status"] = "expired"
+    return tasks, last_tool
+
+
+def load_session_tasks(session: dict) -> list[dict]:
+    """セッションの親 JSONL と subagents/*.jsonl からタスク階層を構築する。"""
+    sid, cwd = session["id"], session["cwd"]
+    if not sid:
+        return []
+    projects = CONFIG_DIR / "projects"
+    transcript = projects / re.sub(r"[^A-Za-z0-9]", "-", cwd) / f"{sid}.jsonl" if cwd else None
+    if not (transcript and transcript.is_file()):
+        transcript = next(projects.glob(f"*/{sid}.jsonl"), None)
+    if not transcript:
+        return []
+
+    tasks, _ = parse_tasks(transcript)
+    sub_dir = transcript.parent / sid / "subagents"
+    for tid, t in tasks.items():
+        if not t["kind"].startswith("subagent"):
+            continue
+        sub_jsonl = sub_dir / f"agent-{tid}.jsonl"
+        if sub_jsonl.is_file():
+            children, last_tool = parse_tasks(sub_jsonl)
+            t["children"] = list(children.values())
+            t["last_tool"] = last_tool
+            t["last_text"] = last_text(sub_jsonl)
+            try:
+                t["model"] = json.loads((sub_dir / f"agent-{tid}.meta.json").read_text(encoding="utf-8")).get("model", "")
+            except (OSError, ValueError):
+                t["model"] = ""
+    return list(tasks.values())
+
+
+def active_children(task: dict) -> list[dict]:
+    return [c for c in task["children"] if c["status"] not in DONE]
+
+
+def format_status(task: dict) -> str:
+    # subagent は自分の手番を終えると completed になるが、子（待ちの shell・monitor など）が残っていれば、
+    # その完了で再開するので waiting と出す
+    if task["status"] in DONE and not (task["kind"].startswith("subagent") and active_children(task)):
+        return task["status"]
+    if task["kind"].startswith("subagent"):
+        active = [c["kind"] for c in active_children(task)]
+        if active:
+            counts = ", ".join(f"{active.count(k)} {k}" for k in dict.fromkeys(active))
+            return f"waiting ({counts})"
+        if task.get("last_tool"):
+            return f"running ({task['last_tool']})"
+    return task["status"]
+
+
+def detail(task: dict, now: float) -> str:
+    """行の下に出す 1 行の補足（subagent はモデルと最後の文章、shell は出力の最後の行、monitor は残り時間）。"""
+    if task["kind"].startswith("subagent"):
+        return " ".join(x for x in (f"[{task['model']}]" if task.get("model") else "", task.get("last_text", "")) if x)
+    if task["kind"] == "shell":
+        return last_line(task.get("out", ""))
+    if task["kind"] == "monitor" and task.get("expires") and task["status"] not in DONE:
+        return f"残り {fmt_age(now - (task['expires'] - now), now)}"
+    return ""
+
+
+def render(sessions: list[dict], show_all: bool) -> str:
+    now = time.time()
+    visible = [s for s in sessions if show_all or s["alive"] or s["state"] not in DONE]
+    if not visible:
+        return "稼働中のセッションなし（完了済みを含めるには -a）"
+
+    lines: list[str] = []
+    for s in visible:
+        icon = "●" if s["alive"] else "○"
+        cwd = "~" if s["cwd"] == HOME else ("~" + s["cwd"][len(HOME):] if s["cwd"].startswith(HOME + "/") else (s["cwd"] or "-"))
+        lines.append(f"{icon} {clean(s['name'])}  [{clean(s['state'])}]  {clean(cwd)}")
+
+        tasks = [t for t in load_session_tasks(s) if show_all or t["status"] not in DONE or active_children(t)]
+        for i, t in enumerate(tasks):
+            branch = "└─" if i == len(tasks) - 1 else "├─"
+            lines.append(f"  {branch} {t['kind']:<24}  {format_status(t):<22}  {fmt_age(t['ts'], now):>6}  {clean(t['desc'])}")
+            children = [c for c in t["children"] if show_all or c["status"] not in DONE]
+            prefix = "     " if i == len(tasks) - 1 else "  │  "
+            if detail(t, now):
+                lines.append(f"{prefix}{'│  ' if children else '   '}↳ {clean(detail(t, now), 100)}")
+            for j, c in enumerate(children):
+                c_branch = "└─" if j == len(children) - 1 else "├─"
+                lines.append(f"{prefix}{c_branch} {c['kind']:<8}  {c['status']:<10}  {fmt_age(c['ts'], now):>6}  {clean(c['desc'], 70)}")
+                if detail(c, now):
+                    lines.append(f"{prefix}{'│  ' if j < len(children) - 1 else '   '}   ↳ {clean(detail(c, now), 90)}")
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
+def main() -> None:
+    show_all = "-a" in sys.argv or "--all" in sys.argv
+    once = "-1" in sys.argv or not sys.stdout.isatty()
+    while True:
+        out = render(load_sessions(), show_all)
+        if not once:
+            print("\033[H\033[2J", end="")
+        print(out, flush=True)
+        if once:
+            return
+        time.sleep(3)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

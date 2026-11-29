@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+# どこで実行しても $HOME を gitleaks で走査し、結果を ./gitleaks.log に出す。
+# 上限サイズ超過・権限不足で読み飛ばした旨の警告は表示しない。
+# 事前に vprune で不要なファイルを削除しておくことを推奨。
+# 使い方: vscan [gitleaks の追加オプション...]
+# gitleaks は検出時に終了コード 1 を返し、grep -v も出力 0 行で 1 を返すため set -e / pipefail は付けない。
+
+gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'EOF' 2>&1 \
+    | grep --line-buffered -v -E 'skipping file: too large|permission denied' \
+    | tee gitleaks.log
+[extend]
+useDefault = true
+
+# 1) 自分の秘密が入らない場所
+[[allowlists]]
+paths = [
+    # キャッシュ
+    '(?i)(^|[/.])(caches?|_cacache|__pycache__|CacheStorage|Code Cache|ScriptCache|Local Storage/leveldb)/',
+    # 外部から入れたコード・テスト用データ
+    '(?i)(^|/)(extensions|node_modules|site-packages|[.](venv|tox|next)|[.]nvm/versions|mise/installs|go/pkg/mod|pnpm/store|antigen/bundles|plugins/marketplaces|[.]tmp/plugins|tests?|testdata|fixtures)/',
+    # アプリ本体・ビルド生成物
+    '(?i)([.]app/Contents|[.]appbundle|_CodeSignature|DerivedData|Build/Intermediates[.]noindex)/',
+    # VM・シミュレータ
+    'Library/(Application Support/(com[.]docker[.]sandboxes|Claude/vm_bundles|cloud-code/api-metadata)|Developer/Core(Device|Simulator))/',
+    # 自分の出力・バイナリ
+    '(^|/)gitleaks[.]log$',
+    '[.](asar|pak|erofs|img|raw|qcow2|vmdk|dmg|iso|onnx|tflite|mil|sst|ldb|pptx|docx|xlsx|pdf|zip|jar|dylib|vscdb(-wal|-shm)?|sqlite3-wal)$'
+]
+
+# 2) ログ中の generic-api-key（UUID・一時トークンが大半）。固有形式のルールは検出を続ける
+[[allowlists]]
+targetRules = ["generic-api-key"]
+paths = ['(^|/)Logs?/', '[.](log|ips|zenc)$']
+
+# 3) 値の形による generic-api-key の誤検知（beta フラグ名、keybindings のキー操作）
+[[allowlists]]
+targetRules = ["generic-api-key"]
+regexes = [
+    '^[a-z]+(-[a-z0-9]+)*-20\d{2}-\d{2}-\d{2}$',
+    '^[a-z]+(\+[a-z0-9\[\]\-]+)+$'
+]
+EOF

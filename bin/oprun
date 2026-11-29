@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# カレントディレクトリ名と一致する 1Password Environment の環境変数を読み込んでコマンドを実行する。
+# 使い方: oprun [command [args...]]  (省略時は zsh を起動)
+
+# 環境一覧からカレントディレクトリ名と一致する環境 ID を取得する（見つからなければ jq -e で異常終了）
+id="$(op environment list --format=json |
+    jq -er --arg name "$(basename "$PWD")" '.[] | select(.name == $name) | .id')"
+
+# 引数なしなら対話シェルを起動、引数ありならそのコマンドを環境変数付きで実行する
+if [[ $# -eq 0 ]]; then
+    exec op run --environment "$id" -- zsh
+else
+    exec op run --environment "$id" -- "$@"
+fi
