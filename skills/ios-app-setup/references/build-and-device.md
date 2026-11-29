@@ -23,7 +23,11 @@
 - TestFlight へ上げるときは `make upload ASC_KEY_PATH=... ASC_KEY_ID=... ASC_ISSUER_ID=...`（有料 Developer Program と App Store Connect API キーが必要）。`upload` は `archive` のあと `ExportOptions.template.plist` の `TEAM_ID_PLACEHOLDER` を `TEAM_ID` に置換して `-exportArchive` する。`TEAM_ID` の既定は署名節と同じ個人 Team ID
   - Homebrew 等の `rsync 3.x` が `PATH` に先にある環境では、`-exportArchive` 内で `/usr/bin/rsync`（openrsync）が受信側として `rsync 3.x` を起動し `-E` が通らず `"Copy failed"` になるため、`xcodebuild -exportArchive` 実行時だけ `env PATH=/usr/bin:/bin:/usr/sbin:/sbin` で標準 `PATH` に限定する
 - 複数Xcodeがある環境向けに `export DEVELOPER_DIR = $(XCODE_APP)/Contents/Developer` をMakefileで固定
-- **実機で権限ダイアログの再表示を確認する**場合は、削除・再インストールを検討する。権限種別や OS によって状態の保持が異なるため、初期化できたかを実機で確認する。`make reinstall` でデータコンテナ（`Library` / `Documents`）を退避→アンインストール→ビルド＆インストール→復元→起動する。アプリデータ（SwiftData等）と設定（UserDefaults）はコンテナ内なので残る。**ただし UserDefaults のオンボーディング完了フラグも戻るため、そのままでは権限の事前説明画面が出ず、事前説明画面からしか要求しない権限（位置情報・通知など）のダイアログも出ない**。退避した `Library/Preferences/<BUNDLE_ID>.plist` から、完了フラグと権限を前提にした設定（「常に許可」を使う機能のオン/オフなど）のキーを `plutil -remove` で消してから戻す（テンプレートの `PERMISSION_KEYS`）。消す処理はアンインストールより前に置き、plist が見つからなければ削除前に止める。通知許可はOSがしばらく記憶することがあるので、出ないときは端末を再起動する
+- **実機で権限ダイアログの再表示を確認する**場合は、削除・再インストールを検討する。権限種別や OS によって状態の保持が異なるため、初期化できたかを実機で確認する。`make reinstall` で残したいデータ（データコンテナ内の `Library` / `Documents` 等）を退避→アンインストール→ビルド＆インストール→復元→起動する。アプリデータ（SwiftData等）と設定（UserDefaults）はコンテナ内なので残る。**ただし UserDefaults のオンボーディング完了フラグも戻るため、そのままでは権限の事前説明画面が出ず、事前説明画面からしか要求しない権限（位置情報・通知など）のダイアログも出ない**。退避した `Library/Preferences/<BUNDLE_ID>.plist` から、完了フラグと権限を前提にした設定（「常に許可」を使う機能のオン/オフなど）のキーを `plutil -remove` で消してから戻す（テンプレートの `PERMISSION_KEYS`）。消す処理はアンインストールより前に置き、plist が見つからなければ削除前に止める。通知許可はOSがしばらく記憶することがあるので、出ないときは端末を再起動する
+  - `devicectl device copy` のドメイン種別は、アプリのコンテナが `--domain-type appDataContainer --domain-identifier <bundle id>`、App Group の共有コンテナが `--domain-type appGroupDataContainer --domain-identifier <group id>`
+  - `devicectl device copy` にはコンテナアクセスポリシーがあり、**共有コンテナのルート直下にあるファイルは読めない**（`error 11007 Access restricted`）。`Library/` 以下なら読める。退避できる場所に置くため、**共有データの保存先は最初から `Library/` 配下にする**（`containerURL(forSecurityApplicationGroupIdentifier:)?.appending(path: "Library")`）。ルート直下に置いたまま運用を始めると、保存先を移す変更と移行コードが後から必要になる
+  - **キャッシュや SQLite WAL があるアプリでは、退避対象を必要なディレクトリだけに絞る**。`Library` を丸ごと取ると外部 SDK のキャッシュ（例: 地図タイルキャッシュ）や `*.sqlite-wal` を拾って転送自体が失敗することがある。復元側（`copy to`）が途中で止まるとデータが戻らないため、残したいもの（例: `Library/Preferences`、`Library/Application Support`、`Documents`、共有コンテナの `Library`）を個別に指定する
+  - 復元後は**ファイルサイズを退避前と比べて一致を確かめる**。退避が空振りしていても、アプリは初回起動として問題なく動くため気づきにくい
 - Xcode Cloud利用時は `ci_scripts/ci_post_clone.sh` でクローン直後に生成:
 
 ```sh
@@ -57,6 +61,14 @@ settings:
 - `CFBundleShortVersionString`（マーケティングバージョン、例 "1.0"）と `CFBundleVersion`（ビルド番号）を分けて管理
 - **App Store Connectへアップロードするたびに `CFBundleVersion` を+1する**（同じ番号は重複エラーで拒否される）。XcodeGen では `project.yml` の `CURRENT_PROJECT_VERSION` を +1 し、`info.properties` に `CFBundleVersion: $(CURRENT_PROJECT_VERSION)` を定義しておく
 - **extensionのバージョンは本体と完全一致させる**（不一致はApp Store検証で警告）
+- **提出するアーカイブが最新 SDK で作られたかは、アーカイブ内の `Info.plist` で確かめられる**。App Store には「提出時点で最新 SDK でビルドされていること」という要件があり、見られるのは対応下限ではなくビルドに使った SDK:
+
+```sh
+/usr/libexec/PlistBuddy -c "Print :DTSDKName" \
+  <Archive>.xcarchive/Products/Applications/<App>.app/Info.plist   # 例: iphoneos27.2
+```
+
+  `DTSDKName` / `DTXcodeBuild` / `DTPlatformVersion` がビルド環境、`MinimumOSVersion` が対応下限で、この2つは別物。新しいフレームワークを使うために下限を上げることはあっても（例: AlarmKit は iOS 26+）、下限を SDK に合わせる必要はない（上げると古い OS の利用者を切り捨てる）
 - デバッグビルドと公開ビルドを見分けるため、表示用バージョンにビルド種別を埋め込む:
 
 ```swift
