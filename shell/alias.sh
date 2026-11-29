@@ -120,6 +120,16 @@ lc() {
   fi
 }
 
+# npx skills add に既定オプションを付与する（回避したいときは `\npx ...` または `command npx ...`）
+__npx() {
+  if [[ ${1-} == skills && ${2-} == add ]]; then
+    command npx "$@" -g -a codex -a cursor -a claude-code -y
+  else
+    command npx "$@"
+  fi
+}
+alias npx='__npx'
+
 # gitコマンドをgit不要にする
 alias add="git add"
 alias br="git br"

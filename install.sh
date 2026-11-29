@@ -87,7 +87,10 @@ mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex/skills
 
 if command -v jq >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 && npx -y -- skills --help >/dev/null 2>&1; then
     # ローカルは source が絶対パスになるため、ロックからは入れず下の ./skills で入れる
-    jq -r '.skills|to_entries[]|select(.value.sourceType != "local")|"npx skills add \(.value.source) -g -s \(.key) -a codex -a cursor -a claude-code -y"' "${DOT_DIR}/.skill-lock.json" | sh
+    jq -r '.skills | to_entries[] | select(.value.sourceType != "local") | [.value.source, .key] | @tsv' "${DOT_DIR}/.skill-lock.json" |
+        while IFS=$'\t' read -r source key; do
+            __npx skills add "${source}" -s "${key}" </dev/null
+        done
     # ローカルのskillsを追加する
-    npx skills add ./skills -g -s '*' -a codex -a cursor -a claude-code -y
+    __npx skills add ./skills
 fi
