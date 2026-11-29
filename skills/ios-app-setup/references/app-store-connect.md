@@ -47,7 +47,7 @@
 - **アクセシビリティ**: 検証していない機能は申告しない
 - **審査メモ**: 日本語でよい。権限の範囲・サインイン要否・データなしでも開ける画面・外部通信の範囲を必ず書く。プレースホルダ記法 `[ ]` は使わず実際の値を書く。イヤホン限定など環境依存の条件は冒頭に条件と再現手順を書く。再提出時は「Update since the last review:」で指摘ごととバイナリ変更の有無
 - **権限の事前説明**: ボタンは「次へ」「続ける」。同意を代行する語は [Guideline 5.1.1(iv)](https://developer.apple.com/app-store/review/guidelines/#5.1.1) で却下される。実装の文言は [release-and-support.md](release-and-support.md)
-- **バックグラウンドモード**: 宣言した値ごとに実演根拠が必要。録画は「機能を起動 → ホーム画面に戻る（またはロック） → 動作が続く」（[Guideline 2.5.4](https://developer.apple.com/app-store/review/guidelines/#2.5.4)）
+- **バックグラウンドモード**: 宣言した値ごとに実演根拠が必要。録画は「機能を起動 → ホーム画面に戻る → 動作が続く」（ロックすると画面収録が止まるため、ロック中の挙動は審査メモで補足する。[Guideline 2.5.4](https://developer.apple.com/app-store/review/guidelines/#2.5.4)）
 - **著作権**: ユーザー指定または既存 metadata の表記に従う。本名や別アカウント名を勝手に使わない
 
 ## スクリーンショット

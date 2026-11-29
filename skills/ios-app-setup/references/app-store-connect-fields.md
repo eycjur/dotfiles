@@ -51,7 +51,7 @@ metadata ファイルの並びは、Connect で最初に開く「バージョン
 
 ### 審査メモの7項目
 
-1. **Screen recording**: 実機の画面録画（添付ファイルで提出し、メモには添付した旨と確認手順を書く）。主要フローを起動から通す。`UIBackgroundModes` を宣言しているなら、機能を起動 → ホーム画面に戻る（またはロック） → 動作が続く、の順で撮る。録画できない画面は補足スクショ。動画ファイルはユーザーに確認する
+1. **Screen recording**: 実機の画面録画（添付ファイルで提出し、メモには添付した旨と確認手順を書く）。主要フローを起動から通す。`UIBackgroundModes` を宣言しているなら、機能を起動 → ホーム画面に戻る → 動作が続く、の順で撮る（ロックすると画面収録が止まるため、ロック中の挙動はメモで補足する）。録画できない画面は補足スクショ。動画ファイルはユーザーに確認する
 2. **Devices and OS used for testing**: 実機の機種名と OS バージョン
 3. **App overview**: 対象ユーザー、無料／有料、オフライン可否、データの保存場所
 4. **Setup and access**: ログイン要否、権限の説明（必須／任意とその範囲）、データなしでも開ける画面の有無
@@ -118,8 +118,8 @@ metadata ファイルの並びは、Connect で最初に開く「バージョン
 公式: [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)（[日本語](https://developer.apple.com/jp/app-store/review/guidelines/)）。提出前に現行文を読み、下の既知項目と今回の差分を照合する。
 
 - **[Guideline 2.3.7](https://developer.apple.com/app-store/review/guidelines/#2.3.7)（Accurate Metadata）**: スクリーンショットに価格への言及（「無料」「Completely free」「割引」など）を入れると却下される。価格に触れたいなら概要文に書く
-- **[Guideline 5.1.1(iv)](https://developer.apple.com/app-store/review/guidelines/#5.1.1)（Data Collection and Storage）**: 権限の事前説明画面で「許可する」「許可して始める」など同意を代行する語をボタンに置くと却下される。ボタンは「次へ」「続ける」。説明は用途に限定し、「次の画面で項目ごとに選べます」と可否がシステム側にあることを書く。拒否後に使えない機能は設定アプリへの導線を出す
-- **[Guideline 2.5.4](https://developer.apple.com/app-store/review/guidelines/#2.5.4)（Multitasking）**: `UIBackgroundModes` は宣言した値ごとに、審査担当者が実演を確認できる根拠が必要。`audio` はロック中の読み上げにも必要だが（`location` だけでは AVAudioSession をバックグラウンドで有効化できない）、審査では持続的な音声と解釈される。機能を起動 → ホーム画面に戻る（またはロック） → 動作が続く様子を実機で録画し、審査メモに添える。イヤホン限定など環境依存の条件は、審査メモの冒頭に条件と再現手順を書く
+- **[Guideline 5.1.1(iv)](https://developer.apple.com/app-store/review/guidelines/#5.1.1)（Data Collection and Storage）**: 権限の事前説明画面で「許可する」「許可して始める」など同意を代行する語をボタンに置くと却下される。ボタンは「次へ」「続ける」。説明は用途に限定し、「次の画面で項目ごとに選べます」と可否がシステム側にあることを書く。拒否した権限ごとに使えない機能の説明と設定アプリへの導線をその機能を使う画面に出す
+- **[Guideline 2.5.4](https://developer.apple.com/app-store/review/guidelines/#2.5.4)（Multitasking）**: `UIBackgroundModes` は宣言した値ごとに、審査担当者が実演を確認できる根拠が必要。`audio` はロック中の読み上げにも必要だが（`location` だけでは AVAudioSession をバックグラウンドで有効化できない）、審査では持続的な音声と解釈される。機能を起動 → ホーム画面に戻る → 動作が続く様子を実機で録画し、ロック中の挙動と合わせて審査メモに添える（ロックすると画面収録が止まる）。イヤホン限定など環境依存の条件は、審査メモの冒頭に条件と再現手順を書く
 
 ## プロジェクト側への記録（推奨）
 

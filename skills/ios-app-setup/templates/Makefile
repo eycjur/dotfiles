@@ -16,6 +16,10 @@ APP          = $(BUILD_DIR)/Build/Products/Debug-iphoneos/$(SCHEME).app
 SIM_APP      = $(BUILD_DIR)/Build/Products/Debug-iphonesimulator/$(SCHEME).app
 # make reinstall で退避するアプリのデータコンテナ（SwiftData・UserDefaults等）
 APPDATA_DIR  = $(BUILD_DIR)/appdata
+APPDATA_PREFS = $(APPDATA_DIR)/Library/Preferences/$(BUNDLE_ID).plist
+# make reinstall で権限と一緒に初期状態へ戻す UserDefaults のキー（オンボーディング完了フラグ、
+# 権限を前提にした機能のオン/オフ）。アプリの設定キーに合わせて書き換える
+PERMISSION_KEYS = hasCompletedPermissionSetup
 DEVICECTL_COPY = xcrun devicectl device copy $(1) --device $(DEVICE_ID) \
 	--domain-type appDataContainer --domain-identifier $(BUNDLE_ID)
 
@@ -44,11 +48,13 @@ run: generate ## 実機へビルド・インストール・起動
 		--device $(DEVICE_ID) $(BUNDLE_ID)
 
 # ストア申請用にデータを残したまま、権限情報を初期化する
-reinstall: check-device generate ## 実機のアプリをデータ・設定を保ったまま削除・再インストールする
+reinstall: check-device generate ## 実機のアプリをデータ・設定を保ったまま削除・再インストールし、権限と事前説明画面を未回答に戻す
 	rm -rf $(APPDATA_DIR)
 	mkdir -p $(APPDATA_DIR)
 	$(call DEVICECTL_COPY,from) --source Library --destination $(APPDATA_DIR)/Library
 	$(call DEVICECTL_COPY,from) --source Documents --destination $(APPDATA_DIR)/Documents
+	test -f $(APPDATA_PREFS) || (echo "$(APPDATA_PREFS) がありません。削除を中止します" >&2; exit 1)
+	for key in $(PERMISSION_KEYS); do plutil -remove $$key $(APPDATA_PREFS) 2>/dev/null || true; done
 	xcrun devicectl device uninstall app --device $(DEVICE_ID) $(BUNDLE_ID)
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 		-destination 'platform=iOS,id=$(DEVICE_ID)' \

@@ -33,3 +33,4 @@ asc auth status --validate
 | 画面録画の添付 | `asc review attachments-upload --review-detail <id> ...` |
 | ビルド紐付け | `asc builds list` で `VALID` を待つ → `asc versions attach-build --version-id <versionId> --build-id <buildId>` |
 | 提出前チェック | `asc validate --app <appId> --version <version>` |
+| 却下後の再提出 | `asc review submit` は却下された提出が残っていると失敗する。`asc review items list --submission <submissionId>` で REJECTED の項目を出し、`asc review items update --id <itemId> --resolved true` → `asc review submissions-submit --id <submissionId> --confirm`（ASC 画面の「審査へ再提出」と同じ） |

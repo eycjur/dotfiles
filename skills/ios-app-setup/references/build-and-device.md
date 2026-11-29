@@ -23,7 +23,7 @@
 - TestFlight へ上げるときは `make upload ASC_KEY_PATH=... ASC_KEY_ID=... ASC_ISSUER_ID=...`（有料 Developer Program と App Store Connect API キーが必要）。`upload` は `archive` のあと `ExportOptions.template.plist` の `TEAM_ID_PLACEHOLDER` を `TEAM_ID` に置換して `-exportArchive` する。`TEAM_ID` の既定は署名節と同じ個人 Team ID
   - Homebrew 等の `rsync 3.x` が `PATH` に先にある環境では、`-exportArchive` 内で `/usr/bin/rsync`（openrsync）が受信側として `rsync 3.x` を起動し `-E` が通らず `"Copy failed"` になるため、`xcodebuild -exportArchive` 実行時だけ `env PATH=/usr/bin:/bin:/usr/sbin:/sbin` で標準 `PATH` に限定する
 - 複数Xcodeがある環境向けに `export DEVELOPER_DIR = $(XCODE_APP)/Contents/Developer` をMakefileで固定
-- **実機で権限ダイアログの再表示を確認する**場合は、削除・再インストールを検討する。権限種別や OS によって状態の保持が異なるため、初期化できたかを実機で確認する。`make reinstall` でデータコンテナ（`Library` / `Documents`）を退避→アンインストール→ビルド＆インストール→復元→起動する。アプリデータ（SwiftData等）と設定（UserDefaults）はコンテナ内なので残り、権限の再表示は復元後に確認する。通知許可はOSがしばらく記憶することがあるので、出ないときは端末を再起動する
+- **実機で権限ダイアログの再表示を確認する**場合は、削除・再インストールを検討する。権限種別や OS によって状態の保持が異なるため、初期化できたかを実機で確認する。`make reinstall` でデータコンテナ（`Library` / `Documents`）を退避→アンインストール→ビルド＆インストール→復元→起動する。アプリデータ（SwiftData等）と設定（UserDefaults）はコンテナ内なので残る。**ただし UserDefaults のオンボーディング完了フラグも戻るため、そのままでは権限の事前説明画面が出ず、事前説明画面からしか要求しない権限（位置情報・通知など）のダイアログも出ない**。退避した `Library/Preferences/<BUNDLE_ID>.plist` から、完了フラグと権限を前提にした設定（「常に許可」を使う機能のオン/オフなど）のキーを `plutil -remove` で消してから戻す（テンプレートの `PERMISSION_KEYS`）。消す処理はアンインストールより前に置き、plist が見つからなければ削除前に止める。通知許可はOSがしばらく記憶することがあるので、出ないときは端末を再起動する
 - Xcode Cloud利用時は `ci_scripts/ci_post_clone.sh` でクローン直後に生成:
 
 ```sh
