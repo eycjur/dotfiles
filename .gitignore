@@ -3,3 +3,5 @@ shell/custom.sh
 .gitconfig.local
 .serena
 secrets.*
+__pycache__/
+*.pyc

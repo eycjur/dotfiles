@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""ローカルの Codex セッション、サブエージェント、シェルを監視する。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import os
+from pathlib import Path
+import re
+import shlex
+
+from _agent_ps.display import CLOSED, COMPLETED, FAILED, RUNNING, Node, Status, duration, run_monitor
+from _agent_ps.logs import json_object, open_log, parse_ts
+from _agent_ps.processes import writable_files_by_command
+
+ROLLOUT = "rollout-*.jsonl"
+RESULT_HEADER = re.compile(
+    r"\A(?:Chunk ID:[^\n]*\n)?(?:Wall time:[^\n]*\n)?"
+    r"[ \t]*(?:(?:Process running with session ID (?P<session>\d+))"
+    r"|(?:Process exited with code (?P<exit>-?\d+)))"
+    r"(?:\nOriginal token count:[^\n]*)?\n(?:Final output|Output):[ \t]*\n?"
+)
+STATUSES = {
+    "active": Status("●", "作業中", "32"),
+    "idle": Status("◐", "入力待ち", "33"),
+    "running": RUNNING,
+    "completed": COMPLETED,
+    "failed": FAILED,
+    "stopped": Status("–", "中断", "90"),
+    "closed": CLOSED,
+}
+
+
+def open_rollouts(home: Path) -> set[Path]:
+    directories = {home / "sessions", home / "archived_sessions"}
+    return {
+        path for path in writable_files_by_command("codex")
+        if path.match(ROLLOUT) and any(directory in path.parents for directory in directories)
+    }
+
+
+def output_text(output: object) -> str:
+    if isinstance(output, str):
+        return output
+    if isinstance(output, list):
+        return "\n".join(
+            item["text"] for item in output
+            if isinstance(item, dict) and isinstance(item.get("text"), str)
+        )
+    return ""
+
+
+@dataclass
+class Shell:
+    command: str
+    started: float
+    state: str = "running"
+    ended: float | None = None
+    output: str = ""
+
+    def finish(self, state: str, timestamp: float) -> None:
+        self.state, self.ended = state, timestamp
+
+
+@dataclass
+class Session:
+    sid: str = ""
+    cwd: str = ""
+    parent: str = ""
+    nickname: str = ""
+    model: str = ""
+    action: str = ""
+    updated: float = 0
+    turn_state: str = "idle"
+    shells: dict[str, Shell] = field(default_factory=dict)
+    terminals: dict[str, str] = field(default_factory=dict)
+    polls: dict[str, str] = field(default_factory=dict)
+
+    def read_entry(self, entry: dict) -> None:
+        payload = entry.get("payload")
+        if not isinstance(payload, dict):
+            return
+        ts = parse_ts(entry.get("timestamp"))
+        if ts is None:
+            return
+        kind = payload.get("type")
+        match entry.get("type"):
+            case "session_meta":
+                source = payload.get("source")
+                subagent = source.get("subagent") if isinstance(source, dict) else None
+                spawn = subagent.get("thread_spawn", {}) if isinstance(subagent, dict) else {}
+                self.sid = payload.get("id") or self.sid
+                self.cwd = payload.get("cwd") or self.cwd
+                self.parent = spawn.get("parent_thread_id") or payload.get("parent_thread_id") or self.parent
+                self.nickname = spawn.get("agent_nickname") or payload.get("agent_nickname") or self.nickname
+            case "turn_context":
+                self.model = payload.get("model") or self.model
+                self.cwd = payload.get("cwd") or self.cwd
+            case "response_item":
+                self.read_response(kind, payload, ts)
+            case "event_msg":
+                self.read_event(kind, payload, ts)
+        self.updated = ts
+
+    def read_response(self, kind: str, payload: dict, ts: float) -> None:
+        call = payload.get("call_id")
+        if not call:
+            return
+        if kind == "function_call":
+            name = payload.get("name", "").rsplit(".", 1)[-1]
+            if name not in ("exec_command", "shell", "shell_command", "write_stdin"):
+                return
+            args = json_object(payload.get("arguments") or "{}")
+            if name == "write_stdin":
+                self.polls[call] = str(args.get("session_id", ""))
+            else:
+                cmd = args.get("cmd") or args.get("command")
+                if isinstance(cmd, list) and all(isinstance(part, str) for part in cmd):
+                    cmd = shlex.join(cmd)
+                self.shells[call] = Shell(cmd if isinstance(cmd, str) else name, ts)
+            return
+        if kind == "function_call_output":
+            self.read_result(call, output_text(payload.get("output")), ts)
+
+    def read_result(self, call: str, output: str, ts: float) -> None:
+        terminal = self.polls.pop(call, None)
+        shell = self.shells.get(self.terminals.get(terminal, call))
+        if shell is None:
+            return
+        match = RESULT_HEADER.match(output)
+        if match is None:
+            if terminal is None and shell.state == "running":
+                # 実行結果の形式を判定できない場合は終了コードを推測しない。
+                shell.finish("stopped", ts)
+                shell.output = output[-4096:]
+            return
+        body = output[match.end():]
+        if body:
+            shell.output = body[-4096:]
+        if match["session"]:
+            if shell.state == "running":
+                self.terminals[match["session"]] = self.terminals.get(terminal, call)
+        else:
+            shell.finish("completed" if match["exit"] == "0" else "failed", ts)
+            if terminal is not None:
+                self.terminals.pop(terminal, None)
+
+    def read_event(self, kind: str, payload: dict, ts: float) -> None:
+        if kind in ("task_started", "turn_started"):
+            self.turn_state = "active"
+            self.action = ""
+        elif kind in ("task_complete", "turn_complete", "turn_aborted"):
+            self.turn_state = "stopped" if kind == "turn_aborted" else "completed"
+            detached = self.terminals.values()
+            for call, shell in self.shells.items():
+                if shell.state == "running" and call not in detached:
+                    shell.finish("stopped", ts)
+        elif kind == "agent_message":
+            self.action = payload.get("message") or self.action
+        elif kind in ("exec_command_begin", "exec_command_end"):
+            self.read_command(payload, ts, kind == "exec_command_begin")
+        elif kind in ("item_started", "item_completed"):
+            item = payload.get("item")
+            if not isinstance(item, dict):
+                return
+            if item.get("type") == "CommandExecution":
+                self.read_command({**item, "started_at_ms": payload.get("started_at_ms")}, ts, kind == "item_started")
+            elif item.get("type") == "FunctionCallOutput":
+                self.read_result(item.get("id"), output_text(item.get("output")), ts)
+            elif item.get("type") == "AgentMessage":
+                self.action = output_text(item.get("content")) or self.action
+
+    def read_command(self, item: dict, ts: float, running: bool) -> None:
+        call = item.get("call_id") or item.get("id")
+        if not call:
+            return
+        terminal = str(item.get("process_id") or "")
+        original = self.terminals.get(terminal, call)
+        if item.get("source") == "unified_exec_interaction" and original not in self.shells:
+            return
+        argv = item.get("command")
+        if original not in self.shells and isinstance(argv, list) and argv:
+            elapsed = item.get("duration") or {}
+            start = ts - elapsed.get("secs", 0) - elapsed.get("nanos", 0) / 1e9
+            if item.get("started_at_ms"):
+                start = item["started_at_ms"] / 1000
+            command = argv[-1] if len(argv) >= 3 and argv[-2] in ("-c", "-lc") else shlex.join(argv)
+            self.shells[original] = Shell(command, start)
+        shell = self.shells.get(original)
+        if shell is None:
+            return
+        if running and terminal:
+            self.terminals[terminal] = original
+        if not running:
+            status = item.get("status")
+            code = item.get("exit_code")
+            if status == "in_progress":
+                return
+            if status == "declined":
+                state = "stopped"
+            else:
+                state = "failed" if status == "failed" or code not in (None, 0) else "completed"
+            shell.finish(state, ts)
+            output = item.get("aggregated_output")
+            if output:
+                shell.output = output[-4096:]
+            self.terminals.pop(terminal, None)
+
+
+@dataclass
+class Rollout:
+    session: Session = field(default_factory=Session)
+    offset: int = 0
+    identity: tuple[int, int] | None = None
+
+    def update(self, path: Path) -> Session:
+        with open_log(path) as file:
+            stat = os.fstat(file.fileno())
+            identity = (stat.st_dev, stat.st_ino)
+            if identity != self.identity or stat.st_size < self.offset:
+                self.session, self.offset, self.identity = Session(), 0, identity
+            file.seek(self.offset)
+            while line := file.readline():
+                if not line.endswith(b"\n"):
+                    break  # 書き込み途中の行は次回読み直す。
+                self.session.read_entry(json_object(line))
+                self.offset = file.tell()
+        return self.session
+
+
+def session_names(home: Path) -> dict[str, str]:
+    names = {}
+    index = home / "session_index.jsonl"
+    try:
+        with open_log(index) as file:
+            for line in file:
+                record = json_object(line)
+                if record.get("id") and record.get("thread_name"):
+                    names[record["id"]] = record["thread_name"]
+    except FileNotFoundError:
+        pass
+    return names
+
+
+def collect(home: Path, cache: dict[Path, Rollout], show_all: bool, now: float) -> list[Node]:
+    active = open_rollouts(home)
+    paths = set(active)
+    if show_all:
+        paths.update((home / "sessions").rglob(ROLLOUT))
+        paths.update((home / "archived_sessions").rglob(ROLLOUT))
+
+    sessions: dict[str, tuple[Session, bool]] = {}
+    for path in paths:
+        try:
+            if path not in cache:
+                cache[path] = Rollout()
+            session = cache[path].update(path)
+        except FileNotFoundError:
+            continue  # アーカイブなどで列挙後に移動することがある。
+        alive = path in active
+        if session.sid and (session.sid not in sessions or alive):
+            sessions[session.sid] = session, alive
+    for path in cache.keys() - paths:
+        del cache[path]
+
+    names = session_names(home)
+    children: dict[str, list[str]] = {}
+    roots = []
+    for sid, (session, _) in sorted(sessions.items(), key=lambda pair: pair[1][0].updated, reverse=True):
+        if session.parent in sessions:
+            children.setdefault(session.parent, []).append(sid)
+        else:
+            roots.append(sid)
+
+    def shell_node(shell: Shell, alive: bool, updated: float) -> Node:
+        state = shell.state if alive or shell.state != "running" else "stopped"
+        end = shell.ended or (now if alive else updated)
+        return Node(
+            kind="shell",
+            name=shell.command,
+            status=STATUSES[state],
+            active=state == "running",
+            elapsed=duration(end - shell.started),
+            details=lambda: [line for line in shell.output.splitlines() if line.strip()],
+        )
+
+    def session_node(sid: str) -> Node:
+        session, alive = sessions[sid]
+        agent = bool(session.parent)
+        state = session.turn_state if alive else "closed"
+        if alive and not agent and state != "active":
+            state = "idle"
+        if state == "active" and agent:
+            state = "running"
+        name = session.nickname or names.get(sid) or (sid[:8] if agent else Path(session.cwd).name or sid[:8])
+        action = session.action.strip()
+        return Node(
+            kind="agent" if agent else "session",
+            name=name,
+            status=STATUSES[state],
+            active=alive and (session.parent not in sessions or state == "running"),
+            model=session.model,
+            cwd="" if agent else session.cwd,
+            details=(lambda: [action]) if agent and action else None,
+            children=[
+                *(shell_node(shell, alive, session.updated) for shell in session.shells.values()),
+                *(session_node(child) for child in children.get(sid, ())),
+            ],
+        )
+
+    return [session_node(sid) for sid in roots]
+
+
+def main() -> int:
+    home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser().resolve()
+    cache: dict[Path, Rollout] = {}
+    return run_monitor(
+        lambda show_all, now: collect(home, cache, show_all, now), description=__doc__,
+        empty="稼働中の Codex セッションなし（履歴を含めるには -a）",
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
