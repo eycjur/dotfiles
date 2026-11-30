@@ -4,7 +4,8 @@
 # 上限サイズ超過・権限不足で読み飛ばした旨の警告は表示しない。
 # 事前に vprune で不要なファイルを削除しておくことを推奨。
 # 使い方: vscan [gitleaks の追加オプション...]
-# gitleaks は検出時に終了コード 1 を返し、grep -v も出力 0 行で 1 を返すため set -e / pipefail は付けない。
+# gitleaks は検出時に終了コード 1 を返し、grep -v も出力 0 行で 1 を返すため set -e / pipefail は付けず、
+# 最後に gitleaks の終了コードを返す。
 
 gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'EOF' 2>&1 \
     | grep --line-buffered -v -E 'skipping file: too large|permission denied' \
@@ -41,3 +42,4 @@ regexes = [
     '^[a-z]+(\+[a-z0-9\[\]\-]+)+$'
 ]
 EOF
+exit "${PIPESTATUS[0]}"

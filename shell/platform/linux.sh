@@ -8,6 +8,10 @@ if [ -z "${SLURM_CONF_SERVER:-}" ] && command -v sudo >/dev/null 2>&1 && sudo -n
     if ! is_command_exists "npx" ; then
         sudo apt install -y npm
     fi
+    # Claude Code の sandbox（failIfUnavailable: true）に必要
+    if ! is_command_exists "bwrap" || ! is_command_exists "socat" ; then
+        sudo apt install -y bubblewrap socat
+    fi
 fi
 
 if is_command_exists "mise"; then

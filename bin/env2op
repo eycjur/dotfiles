@@ -4,10 +4,17 @@ set -euo pipefail
 # .env を 1Password Environments に移行し、すべて成功したら元ファイルを削除する。
 # 使い方: env2op [env_file]  (省略時はカレントディレクトリの .env)
 file="${1:-.env}"
-[[ -f "$file" ]] || exit 1
+# シンボリックリンクは rm でリンクだけが消えて平文の実体が残るため受け付けない
+[[ -f "$file" && ! -L "$file" ]] || exit 1
 
 # 1Password の環境名には、対象ファイルが置かれている親ディレクトリ名（実パス基準）を使う
 name="$(basename "$(cd "$(dirname "$file")" && pwd -P)")"
+
+# oprun は環境名で検索するため、同名の環境が既にあれば作らずに止める
+if op environment list --format=json | jq -e --arg name "$name" 'any(.[]; .name == $name)' >/dev/null; then
+    echo "1Password Environment '$name' は既に存在します" >&2
+    exit 1
+fi
 
 op environment create "$name"
 

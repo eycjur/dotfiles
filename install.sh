@@ -94,13 +94,15 @@ fi
 # skill-lock.jsonを読み込んでskillsを追加する
 # Hack: lockファイルの更新端末のみdotfiles/.skill-lock.jsonを~/.agentsにsymlinkしている
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex/skills
+# skills CLI は未固定だと npx が実行時点の最新版を取得して実行するため、バージョンを固定する
+SKILLS_VERSION="1.9.1"
 
-if command -v jq >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 && npx -y -- skills --help >/dev/null 2>&1; then
+if command -v jq >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 && npx -y -- skills@${SKILLS_VERSION} --help >/dev/null 2>&1; then
     # ローカルは source が絶対パスになるため、ロックからは入れず下の ./skills で入れる
     jq -r '.skills | to_entries[] | select(.value.sourceType != "local") | [.value.source, .key] | @tsv' "${DOT_DIR}/.skill-lock.json" |
         while IFS=$'\t' read -r source key; do
-            __npx skills add "${source}" -s "${key}" </dev/null
+            __npx skills@${SKILLS_VERSION} add "${source}" -s "${key}" </dev/null
         done
     # ローカルのskillsを追加する
-    __npx skills add ./skills
+    __npx skills@${SKILLS_VERSION} add ./skills
 fi

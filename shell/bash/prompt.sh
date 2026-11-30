@@ -93,6 +93,9 @@ __bash_prompt_command() {
 
 case $- in
     *i*)
+        # PS1 は毎回組み立て直すため、表示時の $() / `` 展開は不要。
+        # ディレクトリ名やブランチ名に含まれるコマンド置換が実行されないよう無効化する
+        shopt -u promptvars
         PROMPT_COMMAND=__bash_prompt_command
         ;;
 esac

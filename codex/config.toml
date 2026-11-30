@@ -39,6 +39,12 @@ glob_scan_max_depth = 5
 [permissions.workspace-sandbox.filesystem.":workspace_roots"]
 "." = "write"
 "**/*.env" = "deny"
+"**/.env.local" = "deny"
+"**/.envrc" = "deny"
+"**/*.tfstate" = "deny"
+"**/*.tfstate.*" = "deny"
+"**/*.tfvars" = "deny"
+"**/*.tfvars.json" = "deny"
 "**/credentials/**" = "deny"
 "**/*credentials*" = "deny"
 "**/secrets/**" = "deny"
