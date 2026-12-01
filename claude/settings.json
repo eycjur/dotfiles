@@ -106,7 +106,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -116,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -126,7 +126,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -136,7 +136,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -156,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -166,7 +166,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -185,7 +185,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       },
@@ -203,7 +203,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -213,7 +213,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -223,7 +223,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/kmuto/.config/iterm2/it2\" handle-agent-hook"
+            "command": "if [ -x \"$HOME/.config/iterm2/it2\" ]; then exec \"$HOME/.config/iterm2/it2\" handle-agent-hook; fi"
           }
         ]
       }
@@ -260,23 +260,23 @@
   "language": "japanese",
   "sandbox": {
     "enabled": true,
-    "failIfUnavailable": true,
+    "failIfUnavailable": false,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
     "filesystem": {
       "denyRead": [
-        "./.env",
-        "./.env.local",
-        "./.envrc",
-        "./credentials/**",
-        "./*credentials*",
-        "./secrets/**",
-        "**/*.pem",
-        "**/*.key",
-        "**/*.tfstate",
-        "**/*.tfstate.*",
-        "**/*.tfvars",
-        "**/*.tfvars.json",
+        "~/**/.env",
+        "~/**/.env.local",
+        "~/**/.envrc",
+        "~/**/credentials/**",
+        "~/**/*credentials*",
+        "~/**/secrets/**",
+        "~/**/*.pem",
+        "~/**/*.key",
+        "~/**/*.tfstate",
+        "~/**/*.tfstate.*",
+        "~/**/*.tfvars",
+        "~/**/*.tfvars.json",
         "~/.ssh",
         "~/.aws"
       ]
