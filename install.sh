@@ -99,10 +99,16 @@ SKILLS_VERSION="1.9.1"
 
 if command -v jq >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 && npx -y -- skills@${SKILLS_VERSION} --help >/dev/null 2>&1; then
     # ローカルは source が絶対パスになるため、ロックからは入れず下の ./skills で入れる
-    jq -r '.skills | to_entries[] | select(.value.sourceType != "local") | [.value.source, .key] | @tsv' "${DOT_DIR}/.skill-lock.json" |
-        while IFS=$'\t' read -r source key; do
-            __npx skills@${SKILLS_VERSION} add "${source}" -s "${key}" </dev/null
-        done
+    # 時間短縮のため並列に追加する
+    pids=()
+    while IFS=$'\t' read -r source key; do
+        __npx skills@${SKILLS_VERSION} add "${source}" -s "${key}" </dev/null &
+        pids+=($!)
+    done < <(jq -r '.skills | to_entries[] | select(.value.sourceType != "local") | [.value.source, .key] | @tsv' "${DOT_DIR}/.skill-lock.json")
+    # 1つでも失敗したら set -e で止める
+    for pid in "${pids[@]}"; do
+        wait "${pid}"
+    done
     # ローカルのskillsを追加する
     __npx skills@${SKILLS_VERSION} add ./skills
 fi
