@@ -1,45 +1,90 @@
 #!/usr/bin/env bash
-
-# どこで実行しても $HOME を gitleaks で走査し、結果を ./gitleaks.log に出す。
-# 上限サイズ超過・権限不足で読み飛ばした旨の警告は表示しない。
-# 事前に vprune で不要なファイルを削除しておくことを推奨。
+# どこで実行してもホーム全体を検査し、~/.vscan.log を毎回上書きする。
 # 使い方: vscan [gitleaks の追加オプション...]
-# gitleaks は検出時に終了コード 1 を返し、grep -v も出力 0 行で 1 を返すため set -e / pipefail は付けず、
-# 最後に gitleaks の終了コードを返す。
+# Gitleaks 8.25 以降。既定のファイルサイズ上限は50 MB。
+set -u
+umask 077
 
-gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'EOF' 2>&1 \
-    | grep --line-buffered -v -E 'skipping file: too large|permission denied' \
-    | tee gitleaks.log
+gitleaks dir "$HOME" --redact=100 --no-color -v --max-target-megabytes 50 "$@" -c /dev/stdin <<'TOML' 2>&1 \
+    | grep --line-buffered -vE '^[^[:space:]]+[[:space:]]+(WRN|ERR)[[:space:]].*(skipping file: too large|permission denied)' \
+    | tee "$HOME/.vscan.log"
 [extend]
 useDefault = true
 
-# 1) 自分の秘密が入らない場所
+# ディレクトリ名自体に一致させて、その場で探索を打ち切る。
 [[allowlists]]
+description = "配布物・再生成用キャッシュ・VMイメージ・自分のレポート"
 paths = [
-    # キャッシュ
-    '(?i)(^|[/.])(caches?|_cacache|__pycache__|CacheStorage|Code Cache|ScriptCache|Local Storage/leveldb)/',
-    # 外部から入れたコード・テスト用データ
-    '(?i)(^|/)(extensions|node_modules|site-packages|[.](venv|tox|next)|[.]nvm/versions|mise/installs|go/pkg/mod|pnpm/store|antigen/bundles|plugins/marketplaces|[.]tmp/plugins|tests?|testdata|fixtures)/',
-    # アプリ本体・ビルド生成物
-    '(?i)([.]app/Contents|[.]appbundle|_CodeSignature|DerivedData|Build/Intermediates[.]noindex)/',
-    # VM・シミュレータ
-    'Library/(Application Support/(com[.]docker[.]sandboxes|Claude/vm_bundles|cloud-code/api-metadata)|Developer/Core(Device|Simulator))/',
-    # 自分の出力・バイナリ
-    '(^|/)gitleaks[.]log$',
-    '[.](asar|pak|erofs|img|raw|qcow2|vmdk|dmg|iso|onnx|tflite|mil|sst|ldb|pptx|docx|xlsx|pdf|zip|jar|dylib|vscdb(-wal|-shm)?|sqlite3-wal)$'
+    '(?i)(^|/)([.]?caches?|_cacache|__pycache__|CacheStorage|Code Cache|ScriptCache)(/|$)',
+    '(?i)(^|/)([.]nvm/versions|mise/installs|go/pkg/mod|antigen/bundles|plugins/marketplaces|[.]tmp/plugins)(/|$)',
+    # Gitオブジェクトはzlib圧縮されていて一致しない。履歴は gitleaks git で検査する。
+    '(^|/)[.]git/objects(/|$)',
+    '(?i)(^|/)(_CodeSignature|Build/Intermediates[.]noindex|[^/]+[.]app/Contents|[.]?mamba/pkgs)(/|$)',
+    # インストール済みのエディタ・ブラウザ・Raycast拡張とOfficeアドインの本体。拡張の保存データは別の場所なので検査を続ける。
+    '/([.](vscode|cursor)/extensions|[.]config/raycast/extensions|(BraveSoftware/Brave-Browser|Google/Chrome|Microsoft Edge)/[^/]+/Extensions|Group Containers/UBF8T346G9[.]Office/SolutionPackages)(/|$)',
+    '/Library/(Application Support/(com[.]docker[.]sandboxes|Claude/vm_bundles|cloud-code/api-metadata)|Developer/Core(Device|Simulator))(/|$)',
+    '(^|/)(gitleaks[.]log|[.]vscan[.]log)$',
+    '(?i)[.](asar|pak|erofs|img|raw|qcow2|vmdk|dmg|iso|onnx|tflite|mil|pptx|docx|xlsx|pdf|zip|jar|dylib)$',
+    # 機械学習のモデル・数値データ（文字列がそのまま入りうる pkl と、汎用の bin は検査する）
+    '(?i)[.](safetensors|pt|pth|ckpt|gguf|npy|npz|h5|hdf5|parquet|feather|arrow)$',
+    # 画像・動画・音声（テキストの svg は検査する）
+    '(?i)[.](jpe?g|png|gif|heic|webp|tiff?|bmp|ico|icns|mov|mp4|m4v|avi|mkv|webm|mp3|m4a|aac|wav|aiff?|flac|ogg)$',
 ]
 
-# 2) ログ中の generic-api-key（UUID・一時トークンが大半）。固有形式のルールは検出を続ける
+# 各例外は「検出ルール・ファイル・マッチした項目名」のすべてを満たすときだけ。
 [[allowlists]]
+description = "Edge SmartScreenの配布設定のkey"
 targetRules = ["generic-api-key"]
-paths = ['(^|/)Logs?/', '[.](log|ips|zenc)$']
+condition = "AND"
+paths = ['/Library/Application Support/Microsoft Edge/SmartScreen/RemoteData/edgeSettings_2[.]0-[0-9a-f]+$']
+regexTarget = "match"
+regexes = ['^key"\s*:\s*"']
 
-# 3) 値の形による generic-api-key の誤検知（beta フラグ名、keybindings のキー操作）
+[[allowlists]]
+description = "エディタ組み込み拡張のテレメトリ設定"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['/Library/Application Support/(Code|Cursor)/CachedProfilesData/__default__profile__/extensions[.]builtin([.](en|ja))?[.]cache$']
+regexTarget = "match"
+regexes = ['^(aiKey|ariaKey|internalLargeStorageAriaKey)"\s*:\s*"']
+
+[[allowlists]]
+description = "Cursorのワークスペース状態に保存されるSSHソケットIDとパス暗号化キー"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['/Library/Application Support/Cursor/User/workspaceStorage/[0-9a-f]+/state[.]vscdb(-wal)?$']
+regexTarget = "match"
+regexes = ['^(sshAuthSockId|pathEncryptionKey)"\s*:\s*"']
+
+[[allowlists]]
+description = "Braveのフィンガープリント対策用の値"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['/Library/Application Support/BraveSoftware/Brave-Browser/Default/Preferences$']
+regexTarget = "match"
+regexes = ['^farbling_token"\s*:\s*"']
+
+# Office診断に繰り返し記録される計測先と相関ID。認証・セッション項目は別扱い。
+[[allowlists]]
+description = "Office Primary診断ログのAriaテナントと認証相関ID"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['/Library/Containers/com[.]microsoft[.](Word|Excel|Powerpoint)/Data/Library/Logs/Diagnostics/(WORD|EXCEL|POWERPOINT)/Primary[0-9]+_[0-9A-Fa-f-]+[.]log$']
+regexTarget = "match"
+regexes = ['^(AriaTenantToken|Data[.]AuthCorrelationId)"\s*:\s*"']
+
+# 従来のベータフラグ名・キー操作表記の例外。ログは他のファイルと同様に検査する。
 [[allowlists]]
 targetRules = ["generic-api-key"]
 regexes = [
     '^[a-z]+(-[a-z0-9]+)*-20\d{2}-\d{2}-\d{2}$',
-    '^[a-z]+(\+[a-z0-9\[\]\-]+)+$'
+    '^[a-z]+(\+[a-z0-9\[\]\-]+)+$',
 ]
-EOF
-exit "${PIPESTATUS[0]}"
+TOML
+rc=("${PIPESTATUS[@]}")
+# grep の 1 は出力が空。grep 自体のエラーと、tee・保存の失敗は見落とさない。
+if (( rc[1] > 1 || rc[2] != 0 )); then
+    echo 'ログ出力に失敗しました。' >&2
+    exit 2
+fi
+exit "${rc[0]}"

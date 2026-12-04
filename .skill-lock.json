@@ -40,7 +40,7 @@
       "skillPath": "plugins/visual-explainer/SKILL.md",
       "skillFolderHash": "4cf4981dff7a2606557bb18cb0bdf57edffb7944",
       "installedAt": "2026-08-20T20:07:44Z",
-      "updatedAt": "2026-11-29T16:36:20.904Z"
+      "updatedAt": "2026-12-02T15:28:35.949Z"
     },
     "web-design-guidelines": {
       "source": "vercel-labs/agent-skills",
@@ -184,6 +184,26 @@
       "skillFolderHash": "5742ae6e7619e64ea45bbf9b3a134f9d6fc224b3",
       "installedAt": "2026-11-29T16:36:46.752Z",
       "updatedAt": "2026-11-29T16:36:46.752Z"
+    },
+    "brag": {
+      "source": "latent-spaces/brag",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/latent-spaces/brag.git",
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "skillPath": "skills/brag/SKILL.md",
+      "skillFolderHash": "44fe4f9e09c88eaef6862c4e1654231b60992c77",
+      "installedAt": "2026-12-02T15:29:18.793Z",
+      "updatedAt": "2026-12-02T15:29:18.793Z"
+    },
+    "brag-slim": {
+      "source": "latent-spaces/brag",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/latent-spaces/brag.git",
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "skillPath": "skills/brag-slim/SKILL.md",
+      "skillFolderHash": "a48c53ef855a532a622f9b68304b5ef5e9f16fa0",
+      "installedAt": "2026-12-02T15:29:18.795Z",
+      "updatedAt": "2026-12-02T15:29:18.795Z"
     }
   },
   "dismissed": {

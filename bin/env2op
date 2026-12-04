@@ -1,33 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# .env を 1Password Environments に移行し、すべて成功したら元ファイルを削除する。
-# 使い方: env2op [env_file]  (省略時はカレントディレクトリの .env)
-file="${1:-.env}"
-# シンボリックリンクは rm でリンクだけが消えて平文の実体が残るため受け付けない
-[[ -f "$file" && ! -L "$file" ]] || exit 1
+# env2op [ファイル]：引数なしなら .env を優先し、なければ .dev.vars を使う。
+(( $# <= 1 )) || { echo '使い方: env2op [ファイル]' >&2; exit 1; }
+file="${1-.env}"
+if [[ $# == 0 && ! -e .env && ! -L .env ]]; then
+    file=.dev.vars
+fi
+[[ -f "$file" && ! -L "$file" ]] || { echo "$file を取り込めません" >&2; exit 1; }
+awk -F= '!/^($|#)/ && seen[$1]++ {print "キーが重複しています"; exit 1}' < "$file" >&2
 
-# 1Password の環境名には、対象ファイルが置かれている親ディレクトリ名（実パス基準）を使う
-name="$(basename "$(cd "$(dirname "$file")" && pwd -P)")"
-
-# oprun は環境名で検索するため、同名の環境が既にあれば作らずに止める
-if op environment list --format=json | jq -e --arg name "$name" 'any(.[]; .name == $name)' >/dev/null; then
+# 対象ファイルの親ディレクトリ（実パス基準）から環境名を決める。
+# 祖先に git/ があればそこからの相対パス、なければディレクトリ名を使う。
+dir="$(cd "$(dirname "$file")" && pwd -P)"
+if [[ "$dir" == */git/* ]]; then
+    name="${dir#*/git/}"
+else
+    name="$(basename "$dir")"
+fi
+exists="$(op environment list --format=json | jq --arg name "$name" 'any(.[]; .name == $name)')"
+if [[ "$exists" == true ]]; then
     echo "1Password Environment '$name' は既に存在します" >&2
     exit 1
 fi
 
 op environment create "$name"
 
-# 末尾改行がない最終行も取りこぼさないよう || [[ -n "$key" ]] を付ける
-while IFS='=' read -r key value || [[ -n "$key" ]]; do
-    # 空行とコメント行をスキップ
+while IFS= read -r line || [[ -n "$line" ]]; do
+    key="${line%%=*}"
     [[ -z "$key" || "$key" == \#* ]] && continue
-
-    # 特殊文字や改行を含む値でも安全に渡すため、jq で JSON 化して stdin から渡す
+    [[ "$line" == *=* ]] || { echo "$file: KEY=VALUE 形式が必要です" >&2; exit 1; }
+    value="${line#*=}"
+    case "$value" in
+        \"*\"|\'*\') value="${value:1:${#value}-2}" ;;
+    esac
     printf '%s' "$value" | jq -Rs '{value: .}' |
-        op environment secret create "$key" - \
-            --environment "$name"
+        op environment secret create "$key" - --environment "$name"
 done < "$file"
 
-# すべてのシークレット登録が成功した場合のみ、平文の元ファイルを削除する
+# 全件登録できた場合のみ、対象の元ファイルを削除する。
 rm -- "$file"

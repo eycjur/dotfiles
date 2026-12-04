@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-
-# キャッシュ・ログ・履歴などの不要ファイルをまとめて削除する。
-# 保護ディレクトリ等で一部 rm が失敗しても残りの掃除を続けるため、意図的に set -e は付けない。
-# bash 既定では一致しない glob がそのまま rm -f に渡されて無視される。
+# 使い方: vprune
+# 各処理が失敗しても後続の掃除は実行する。
+[[ -n "${HOME:-}" && "$HOME" == /* && "$HOME" != / ]] || exit 2
+if (( $# )); then
+    echo '使い方: vprune' >&2
+    exit 2
+fi
 
 # Docker（デーモン起動中のみ）
 if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
@@ -20,58 +23,45 @@ command -v go      >/dev/null && go clean -cache -testcache -modcache
 command -v mise    >/dev/null && mise prune -y
 command -v limactl >/dev/null && limactl prune
 command -v trivy   >/dev/null && trivy clean --all
-
-# npm（cache clean では _npx が残る）
 if command -v npm >/dev/null; then
-    npm cache clean --force || {
-        sudo chown -R "$(id -u):$(id -g)" "$HOME/.npm" &&
-        npm cache clean --force
-    }
+    npm cache clean --force --loglevel=error || echo 'npmキャッシュの削除に失敗。上のnpmエラーを確認してください。' >&2
 fi
-rm -rfv -- ~/.npm/_npx
+rm -rf -- ~/.npm/_npx
 
-# ユーザーのキャッシュ・ログ（各アプリが再生成する）
-rm -rfv -- ~/Library/Caches/* ~/Library/Logs/*
-
-# Python
-rm -rfv -- "$HOME/Library/Application Support/virtualenv"
-
-# Jupyter の実行時ファイル（停止済みサーバーの接続情報・トークン）
-rm -rfv -- ~/Library/Jupyter/runtime/*
-
-# Google / Edge の自動更新履歴
-rm -fv -- "$HOME/Library/Application Support"/{Google/GoogleUpdater,Microsoft/EdgeUpdater}/updater_history.jsonl*
+# ユーザーキャッシュ・ログ（Office の診断ログを含む）、Python、Google / Edge の更新履歴
+rm -rf -- ~/Library/Caches/* ~/Library/Logs/*
+rm -rf -- ~/Library/Containers/com.microsoft.{Word,Excel,Powerpoint}/Data/Library/Logs/Diagnostics
+rm -rf -- "$HOME/Library/Application Support/virtualenv"
+# Jupyter Server が一覧を作る際に、終了済みサーバーの情報を整理する。
+if command -v jupyter-server >/dev/null; then
+    jupyter-server list --json >/dev/null
+fi
+rm -f -- "$HOME/Library/Application Support"/{Google/GoogleUpdater,Microsoft/EdgeUpdater}/updater_history.jsonl*
 
 # Xcode
 if command -v xcrun >/dev/null; then
-    rm -rfv -- ~/Library/Developer/Xcode/DerivedData
-    xcrun simctl delete unavailable
+    xcode_dir=/Applications/Xcode.app/Contents/Developer
+    if xcrun --find simctl >/dev/null 2>&1; then
+        xcrun simctl delete unavailable
+    elif DEVELOPER_DIR="$xcode_dir" xcrun --find simctl >/dev/null 2>&1; then
+        DEVELOPER_DIR="$xcode_dir" xcrun simctl delete unavailable
+    fi
 fi
 
 # VS Code・Cursor
 for app in Code Cursor; do
     base="$HOME/Library/Application Support/$app"
-    rm -rfv -- "$base/User/History" \
+    rm -rf -- "$base/User/History" \
         "$base/logs" \
         "$base/Crashpad/completed" \
         "$base"/{Cache,CachedData,CachedExtensions,CachedExtensionVSIXs,CachedProfilesData,GPUCache,"Code Cache","Service Worker/CacheStorage"} \
         "$base"/User/workspaceStorage/*/ms-vscode.js-debug/.profile \
         "$base"/User/settings.json.*.bak
 done
-# Cursor の全プロジェクトの会話履歴
-rm -rfv -- "$HOME"/.cursor/projects/*/agent-transcripts
+rm -rf -- "$HOME"/.cursor/projects/*/agent-transcripts
 
-# Google Driveログ
-rm -rfv -- "$HOME/Library/Application Support/Google/DriveFS/Logs"
-
-# Wrangler のデバッグログ（API キー入りのリクエスト URL が残る）
-rm -rfv -- ~/Library/Preferences/.wrangler/logs
-
-# シェル・Python
-rm -fv -- ~/.zsh_history ~/.python_history
-
-# AIエージェント
-rm -rfv -- ~/.claude/history.jsonl \
-    ~/.claude/paste-cache \
-    ~/.codex/history.jsonl \
-    ~/.codex/logs_*.sqlite*
+# Google Drive、Wrangler、シェル・Python、AIエージェントの履歴
+rm -rf -- "$HOME/Library/Application Support/Google/DriveFS/Logs"
+rm -rf -- ~/Library/Preferences/.wrangler/logs
+rm -f -- ~/.zsh_history ~/.python_history
+rm -rf -- ~/.claude/history.jsonl ~/.claude/paste-cache ~/.codex/history.jsonl ~/.codex/logs_*.sqlite*
