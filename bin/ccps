@@ -60,6 +60,16 @@ def clean(v: object) -> str:
     return terminal_text(html.unescape(str(v or "")))
 
 
+def real_model(model: object) -> str:
+    """有効なモデル名を返す（inherit や <synthetic> などの擬似値は除外）。"""
+    if not isinstance(model, str):
+        return ""
+    m = model.strip()
+    if not m or m.lower() == "inherit" or m.startswith("<"):
+        return ""
+    return m
+
+
 def task_output_path(text: str, task_id: str) -> str:
     """Bash の結果にあるパスは、対応する Claude の一時出力に限定する。"""
     match = OUT_PATH_RE.search(text)
@@ -144,7 +154,7 @@ def parse_tasks_raw(jsonl_path: Path) -> dict[str, dict]:
     if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
         return {tid: dict(t, children=[]) for tid, t in cached[2].items()}
 
-    calls: dict[str, tuple[str, dict, float | None]] = {}
+    calls: dict[str, tuple[str, dict, float | None, str]] = {}
     tasks: dict[str, dict] = {}
     try:
         with open_log(jsonl_path) as f:
@@ -161,11 +171,12 @@ def parse_tasks_raw(jsonl_path: Path) -> dict[str, dict]:
 
                 # assistant のツール呼び出しを記録
                 if etype == "assistant" and isinstance(content, list):
+                    msg_model = real_model((entry.get("message") or {}).get("model"))
                     for b in content:
                         if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id"):
                             name = str(b.get("name") or "")
                             if name in ("Bash", "Agent", "Task", "Monitor", "TaskStop", "SendMessage"):
-                                calls[b["id"]] = (name, b.get("input") or {}, ts)
+                                calls[b["id"]] = (name, b.get("input") or {}, ts, msg_model)
 
                 # user の tool_result / toolUseResult から起動・再開・停止を検出
                 elif etype == "user":
@@ -175,7 +186,7 @@ def parse_tasks_raw(jsonl_path: Path) -> dict[str, dict]:
                         if isinstance(b, dict) and b.get("type") == "tool_result":
                             tuid, rtext = str(b.get("tool_use_id") or ""), extract_text(b.get("content"))
                             break
-                    cname, cinput, cts = calls.get(tuid, ("", {}, ts))
+                    cname, cinput, cts, cmodel = calls.get(tuid, ("", {}, ts, ""))
 
                     if tr.get("backgroundTaskId"):
                         tid = str(tr["backgroundTaskId"])
@@ -204,6 +215,8 @@ def parse_tasks_raw(jsonl_path: Path) -> dict[str, dict]:
                             "kind": f"subagent:{atype}" if atype else "subagent",
                             "status": "running", "ts": cts,
                             "desc": cinput.get("description") or tid,
+                            "parent_model": cmodel,
+                            "input_model": real_model(cinput.get("model")),
                             "out": "", "children": [],
                         }
                     elif cname == "SendMessage":
@@ -242,17 +255,24 @@ def parse_tasks_raw(jsonl_path: Path) -> dict[str, dict]:
     return {tid: dict(t, children=[]) for tid, t in tasks.items()}
 
 
-def subagent_tail_info(jsonl_path: Path) -> tuple[str, str]:
-    """subagent トランスクリプト末尾から (最後のツール呼び出し, 最後の発言 1 行目) を 1 回の読み込みで取る。"""
-    action, text = "", ""
+def subagent_tail_info(jsonl_path: Path) -> tuple[str, str, str]:
+    """subagent トランスクリプト末尾から (最後のツール呼び出し, 最後の発言 1 行目, モデル名) を 1 回の読み込みで取る。"""
+    action, text, model = "", "", ""
     for line in reversed(read_tail(jsonl_path, 262144).splitlines()):
-        if '"assistant"' not in line or ('"tool_use"' not in line and '"text"' not in line):
+        if '"assistant"' not in line:
             continue
         try:
             entry = json.loads(line)
         except ValueError:
             continue
-        for b in reversed((entry.get("message") or {}).get("content") or []):
+        if entry.get("type") != "assistant":
+            continue
+        msg = entry.get("message")
+        if not isinstance(msg, dict):
+            continue
+        if not model:
+            model = real_model(msg.get("model"))
+        for b in reversed(msg.get("content") or []):
             if not isinstance(b, dict):
                 continue
             if not action and b.get("type") == "tool_use":
@@ -261,9 +281,9 @@ def subagent_tail_info(jsonl_path: Path) -> tuple[str, str]:
                 action = f"{b.get('name')}: {what}" if what else str(b.get("name") or "")
             elif not text and b.get("type") == "text" and isinstance(b.get("text"), str) and b["text"].strip():
                 text = b["text"].strip().splitlines()[0]
-            if action and text:
-                return action, text
-    return action, text
+            if action and text and model:
+                return action, text, model
+    return action, text, model
 
 
 def stop_tree(
@@ -361,6 +381,7 @@ def collect(show_all: bool, now: float) -> list[Node]:
                 t["end"] = t["expires"]
             elif t["kind"].startswith("subagent"):
                 sub_jsonl = sub_dir / f"agent-{tid}.jsonl"
+                sub_model = ""
                 if sub_jsonl.is_file():
                     t["children"] = load_tree(sub_jsonl, sub_dir)
                     if t["status"] in DONE:
@@ -368,11 +389,12 @@ def collect(show_all: bool, now: float) -> list[Node]:
                         stop_tree(t["children"], is_open, t["status"] in ("completed", "done"), t.get("end"))
                     else:
                         t["active_at"] = sub_jsonl.stat().st_mtime
-                    t["last_action"], t["last_text"] = subagent_tail_info(sub_jsonl)
-                    try:
-                        t["model"] = json.loads((sub_dir / f"agent-{tid}.meta.json").read_text(encoding="utf-8")).get("model", "")
-                    except (OSError, ValueError):
-                        t["model"] = ""
+                    t["last_action"], t["last_text"], sub_model = subagent_tail_info(sub_jsonl)
+                try:
+                    meta_model = json.loads((sub_dir / f"agent-{tid}.meta.json").read_text(encoding="utf-8")).get("model", "")
+                except (OSError, ValueError):
+                    meta_model = ""
+                t["model"] = sub_model or real_model(meta_model) or t.get("input_model") or t.get("parent_model") or ""
         return list(tasks.values())
 
     def task_nodes(tasks: list[dict]) -> tuple[list[Node], bool]:
