@@ -1,14 +1,14 @@
 ---
 name: analysis-report-artifact
-description: 実験・分析・評価の結果を Artifact（HTML ページ）または Claude Docs のレポートにまとめる、または既存のレポートにタブを足す・直すときに使う。タブの構成、要点から書く文章、数字と比べ方、グラフ・模式図・表の作り方と色、更新の手順を定める。HTML の Artifact では artifact-design・artifact-diagramming スキル、グラフの配色の検証では dataviz スキルを併用し、ここではレポートに固有の決まりを扱う。
+description: 実験・分析・評価の結果をレポート（基本は HTML の Artifact ページを優先し、指定時・既存 Doc・Artifact 非対応時のみ Claude Docs）にまとめる、または既存のレポートにタブを足す・直すときに使う。タブの構成、要点から書く文章、数字と比べ方、グラフ・模式図・表の作り方と色、更新の手順を定める。HTML の Artifact では artifact-design・artifact-diagramming スキル、グラフの配色の検証では dataviz スキルを併用し、ここではレポートに固有の決まりを扱う。
 ---
 
 # 分析レポート（Artifact / Claude Docs）
 
-HTML の Artifact ページと Claude Docs のどちらで作る場合でも、タブ構成・文章・数字と比べ方・図表の設計にこのスキルを使う。
+基本は **HTML の Artifact ページを優先**する。Claude Docs を使うのは、ユーザーから明示的な指定があるとき、既存のレポートが Claude Docs で作られているとき、または Artifact が使えない環境のときに限る。どちらで作る場合でも、タブ構成・文章・数字と比べ方・図表の設計にこのスキルを使う。
 
-- **HTML の Artifact ページ**: 書き始める前に `artifact-design` スキルを読み、グラフを作るなら `dataviz` スキル、模式図を描くなら `artifact-diagramming` スキルも読む。
-- **Claude Docs**: Claude Docs コネクタ経由で読み書きする。HTML / CSS / JS を書いたりファイルを公開したりはせず、表現の置き換えと更新手順は「Claude Docs での扱い」に従う。グラフの配色検証や図表の設計方針は `dataviz` スキルと本スキルをそのまま使う。
+- **HTML の Artifact ページ（基本・優先）**: 書き始める前に `artifact-design` スキルを読み、グラフを作るなら `dataviz` スキル、模式図を描くなら `artifact-diagramming` スキルも読む。
+- **Claude Docs（指定時・既存 Doc・Artifact 非対応時）**: Claude Docs コネクタ経由で読み書きする。HTML / CSS / JS を書いたりファイルを公開したりはせず、表現の置き換えと更新手順は「Claude Docs での扱い」に従う。グラフの配色検証や図表の設計方針は `dataviz` スキルと本スキルをそのまま使う。
 
 最初に、読者と、読者がこのレポートで判断したいことを決める。節・図・表は、その判断に要るかで取捨する。
 
