@@ -75,6 +75,51 @@ def make_open_checker() -> Callable[[str], bool | None]:
 
 def writable_files_by_command(command: str) -> set[Path]:
     """現在のユーザーの指定プロセスが書き込み用に開いているファイルを返す。"""
+    proc = Path("/proc")
+    if proc.is_dir():
+        return _writable_files_proc(proc, command)
+    return _writable_files_lsof(command)
+
+
+def _writable_files_proc(proc: Path, command: str) -> set[Path]:
+    uid = os.getuid()
+    paths: set[Path] = set()
+    try:
+        with os.scandir(proc) as it:
+            entries = list(it)
+    except OSError:
+        return paths
+
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        pid_dir = Path(entry.path)
+        try:
+            if entry.stat(follow_symlinks=False).st_uid != uid:
+                continue
+            comm = (pid_dir / "comm").read_text(encoding="utf-8", errors="surrogateescape").rstrip("\n")
+            if not comm.startswith(command):
+                continue
+            fds = list((pid_dir / "fd").iterdir())
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                target = os.readlink(fd)
+                if not target.startswith("/"):
+                    continue
+                fdinfo = (pid_dir / "fdinfo" / fd.name).read_text(encoding="ascii", errors="ignore")
+                flags = next(line.split()[1] for line in fdinfo.splitlines() if line.startswith("flags:"))
+                # Linux の O_ACCMODE（下位 2 ビット）: O_WRONLY (1) または O_RDWR (2)
+                mode = int(flags, 8) & 0o3
+            except (OSError, StopIteration, ValueError, IndexError):
+                continue
+            if mode in (os.O_WRONLY, os.O_RDWR):
+                paths.add(Path(target))
+    return paths
+
+
+def _writable_files_lsof(command: str) -> set[Path]:
     result = subprocess.run(
         ["lsof", "-w", "-a", "-u", str(os.getuid()), "-c", command, "-F0fan"],
         capture_output=True, timeout=3,

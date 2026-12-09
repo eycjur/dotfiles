@@ -1,211 +1,4 @@
 {
-  "version": 3,
-  "skills": {
-    "drawio-skill": {
-      "source": "Agents365-ai/drawio-skill",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/Agents365-ai/drawio-skill.git",
-      "commit": "9c7ea4ad14b3b117d5fe85bc33d2e1eafe956042",
-      "skillPath": "skills/drawio-skill/SKILL.md",
-      "skillFolderHash": "380cbdf4ddd28b5cfeb2e458920c796b224056a7",
-      "installedAt": "2026-05-18T12:26:15Z",
-      "updatedAt": "2026-11-29T16:36:14.117Z"
-    },
-    "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/anthropics/skills.git",
-      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
-      "skillPath": "skills/frontend-design/SKILL.md",
-      "skillFolderHash": "d79e2a5bb4df4a386c2adcdd9ab8709bba28c3f6",
-      "pluginName": "example-skills",
-      "installedAt": "2026-05-18T12:04:04Z",
-      "updatedAt": "2026-11-29T16:36:16.477Z"
-    },
-    "natural-japanese": {
-      "source": "coji/natural-japanese",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/coji/natural-japanese.git",
-      "commit": "840bd400cbcb64c8b64d492a144da54fc05776c5",
-      "skillPath": "skills/natural-japanese/SKILL.md",
-      "skillFolderHash": "241c4686386f82ceeb049ab72aec93f5106446fb",
-      "installedAt": "2026-08-20T20:06:04Z",
-      "updatedAt": "2026-11-29T16:36:18.823Z"
-    },
-    "visual-explainer": {
-      "source": "nicobailon/visual-explainer",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/nicobailon/visual-explainer.git",
-      "commit": "916b21212eac7ed002d00ef5dd12695099775521",
-      "skillPath": "plugins/visual-explainer/SKILL.md",
-      "skillFolderHash": "4cf4981dff7a2606557bb18cb0bdf57edffb7944",
-      "installedAt": "2026-08-20T20:07:44Z",
-      "updatedAt": "2026-12-02T15:28:35.949Z"
-    },
-    "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "skillFolderHash": "8ff770c9b25b9fdb5a97503fc98d86b723813031",
-      "installedAt": "2026-05-18T12:09:05Z",
-      "updatedAt": "2026-11-29T16:36:22.118Z"
-    },
-    "find-skills": {
-      "source": "vercel-labs/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/vercel-labs/skills.git",
-      "commit": "e7fd0e9e52f029fe87729d8185cb8caf7049f678",
-      "skillPath": "skills/find-skills/SKILL.md",
-      "skillFolderHash": "76a98a285cb0434f3d39e1a873823556330e398b",
-      "installedAt": "2026-08-31T23:59:28.123Z",
-      "updatedAt": "2026-11-29T16:36:23.311Z"
-    },
-    "pptx": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/anthropics/skills.git",
-      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
-      "skillPath": "skills/pptx/SKILL.md",
-      "skillFolderHash": "1c0176bffc8752e4c4a22eaa8e142a55cc178990",
-      "pluginName": "document-skills",
-      "installedAt": "2026-08-31T23:59:30.661Z",
-      "updatedAt": "2026-11-29T16:36:25.390Z"
-    },
-    "remotion-best-practices": {
-      "source": "remotion-dev/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/remotion-dev/skills.git",
-      "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
-      "skillPath": "skills/remotion-best-practices/SKILL.md",
-      "skillFolderHash": "769fbbcce0d6ec89de602ca8da0c90fcec58bd67",
-      "installedAt": "2026-09-01T00:00:36.162Z",
-      "updatedAt": "2026-11-29T16:36:27.448Z"
-    },
-    "cloudflare": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/cloudflare/skills.git",
-      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-      "skillPath": "skills/cloudflare/SKILL.md",
-      "skillFolderHash": "6eb1e83fc674d5e52e56b61cf2873aa32eb44317",
-      "installedAt": "2026-09-01T00:23:42.764Z",
-      "updatedAt": "2026-11-29T16:36:29.088Z"
-    },
-    "durable-objects": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/cloudflare/skills.git",
-      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-      "skillPath": "skills/durable-objects/SKILL.md",
-      "skillFolderHash": "d6a4d7ccb05288d44da0cfc27ce13976bdf44df9",
-      "installedAt": "2026-09-01T00:23:42.765Z",
-      "updatedAt": "2026-11-29T16:36:30.538Z"
-    },
-    "wrangler": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/cloudflare/skills.git",
-      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-      "skillPath": "skills/wrangler/SKILL.md",
-      "skillFolderHash": "a008bb54eab6653272b18ee0f74ba656bb19ac8d",
-      "installedAt": "2026-09-01T00:23:42.767Z",
-      "updatedAt": "2026-11-29T16:36:31.944Z"
-    },
-    "analysis-report-artifact": {
-      "source": "/Users/kmuto/dotfiles/skills",
-      "sourceType": "local",
-      "sourceUrl": "/Users/kmuto/dotfiles/skills",
-      "skillFolderHash": "87b4d02eff8597a75dd0533b22d1c20ef84c681626e849b159c9064012b6ebd4",
-      "installedAt": "2026-11-09T16:26:53.118Z",
-      "updatedAt": "2026-11-29T16:36:38.973Z"
-    },
-    "ios-app-setup": {
-      "source": "/Users/kmuto/dotfiles/skills",
-      "sourceType": "local",
-      "sourceUrl": "/Users/kmuto/dotfiles/skills",
-      "skillFolderHash": "8d7d471a8b92b13b6e58f5ef21f73f5d02adafb1e8bae339b8c295d6aa6129da",
-      "installedAt": "2026-11-09T16:26:53.123Z",
-      "updatedAt": "2026-11-29T16:36:38.974Z"
-    },
-    "notion-page-editing": {
-      "source": "/Users/kmuto/dotfiles/skills",
-      "sourceType": "local",
-      "sourceUrl": "/Users/kmuto/dotfiles/skills",
-      "skillFolderHash": "32235b9c60fa0cd1118a9a200b87bf67c4923a335425033cf8c559f2bdd1b528",
-      "installedAt": "2026-11-09T16:26:53.124Z",
-      "updatedAt": "2026-11-29T16:36:38.975Z"
-    },
-    "review-pr": {
-      "source": "/Users/kmuto/dotfiles/skills",
-      "sourceType": "local",
-      "sourceUrl": "/Users/kmuto/dotfiles/skills",
-      "skillFolderHash": "d15edd921b7f9b6670c40d6abfd255b0b98ac84359f25401aa020162e54d33dd",
-      "installedAt": "2026-11-09T16:26:53.124Z",
-      "updatedAt": "2026-11-29T16:36:38.975Z"
-    },
-    "yomiyasu": {
-      "source": "nanaism/yomiyasu",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/nanaism/yomiyasu.git",
-      "commit": "3979c750b5e1fe9892bd47bb354f0fb51d534ff2",
-      "skillPath": "skills/yomiyasu/SKILL.md",
-      "skillFolderHash": "1ad18b0ff92f298e17e54d4890f69a6c04b0f347",
-      "installedAt": "2026-11-12T23:40:07.197Z",
-      "updatedAt": "2026-11-29T16:36:34.823Z"
-    },
-    "chrome-extensions": {
-      "source": "GoogleChrome/modern-web-guidance",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/GoogleChrome/modern-web-guidance.git",
-      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
-      "skillPath": "skills/chrome-extensions/SKILL.md",
-      "skillFolderHash": "70ae21f9bbccb4d97c2748dffcc227f9ed07c6cf",
-      "installedAt": "2026-11-15T11:46:25.348Z",
-      "updatedAt": "2026-11-29T16:36:36.615Z"
-    },
-    "modern-web-guidance": {
-      "source": "GoogleChrome/modern-web-guidance",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/GoogleChrome/modern-web-guidance.git",
-      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
-      "skillPath": "skills/modern-web-guidance/SKILL.md",
-      "skillFolderHash": "94cd548883b7cd735ee0d2bdd723c68a212a0933",
-      "installedAt": "2026-11-15T11:46:25.350Z",
-      "updatedAt": "2026-11-29T16:36:38.608Z"
-    },
-    "imozuru": {
-      "source": "MaryCache/imozuru",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/MaryCache/imozuru.git",
-      "commit": "d33a9d8b261293b6051ec74f135f6b726d58b1be",
-      "skillPath": "skills/imozuru/SKILL.md",
-      "skillFolderHash": "5742ae6e7619e64ea45bbf9b3a134f9d6fc224b3",
-      "installedAt": "2026-11-29T16:36:46.752Z",
-      "updatedAt": "2026-11-29T16:36:46.752Z"
-    },
-    "brag": {
-      "source": "latent-spaces/brag",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/latent-spaces/brag.git",
-      "commit": "06379432a9243c951dfcc051153be18d2d261044",
-      "skillPath": "skills/brag/SKILL.md",
-      "skillFolderHash": "44fe4f9e09c88eaef6862c4e1654231b60992c77",
-      "installedAt": "2026-12-02T15:29:18.793Z",
-      "updatedAt": "2026-12-02T15:29:18.793Z"
-    },
-    "brag-slim": {
-      "source": "latent-spaces/brag",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/latent-spaces/brag.git",
-      "commit": "06379432a9243c951dfcc051153be18d2d261044",
-      "skillPath": "skills/brag-slim/SKILL.md",
-      "skillFolderHash": "a48c53ef855a532a622f9b68304b5ef5e9f16fa0",
-      "installedAt": "2026-12-02T15:29:18.795Z",
-      "updatedAt": "2026-12-02T15:29:18.795Z"
-    }
-  },
   "dismissed": {
     "findSkillsPrompt": true
   },
@@ -223,5 +16,222 @@
     "opencode",
     "warp",
     "zed"
-  ]
+  ],
+  "skills": {
+    "analysis-report-artifact": {
+      "installedAt": "2026-11-09T16:26:53.118Z",
+      "skillFolderHash": "87b4d02eff8597a75dd0533b22d1c20ef84c681626e849b159c9064012b6ebd4",
+      "source": "/Users/kmuto/dotfiles/skills",
+      "sourceType": "local",
+      "sourceUrl": "/Users/kmuto/dotfiles/skills",
+      "updatedAt": "2026-11-29T16:36:38.973Z"
+    },
+    "brag": {
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "installedAt": "2026-12-02T15:29:18.793Z",
+      "skillFolderHash": "44fe4f9e09c88eaef6862c4e1654231b60992c77",
+      "skillPath": "skills/brag/SKILL.md",
+      "source": "latent-spaces/brag",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/latent-spaces/brag.git",
+      "updatedAt": "2026-12-02T15:29:18.793Z"
+    },
+    "brag-slim": {
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "installedAt": "2026-12-02T15:29:18.795Z",
+      "skillFolderHash": "a48c53ef855a532a622f9b68304b5ef5e9f16fa0",
+      "skillPath": "skills/brag-slim/SKILL.md",
+      "source": "latent-spaces/brag",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/latent-spaces/brag.git",
+      "updatedAt": "2026-12-02T15:29:18.795Z"
+    },
+    "cf-cli": {
+      "commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "installedAt": "2026-12-09T07:02:36.997Z",
+      "skillFolderHash": "8e399d7a336715d7fbf36b2554c9260591026407",
+      "skillPath": "skills/cf-cli/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cloudflare/skills.git",
+      "updatedAt": "2026-12-09T07:02:36.997Z"
+    },
+    "chrome-extensions": {
+      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
+      "installedAt": "2026-11-15T11:46:25.348Z",
+      "skillFolderHash": "70ae21f9bbccb4d97c2748dffcc227f9ed07c6cf",
+      "skillPath": "skills/chrome-extensions/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/GoogleChrome/modern-web-guidance.git",
+      "updatedAt": "2026-11-29T16:36:36.615Z"
+    },
+    "cloudflare": {
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "installedAt": "2026-09-01T00:23:42.764Z",
+      "skillFolderHash": "6eb1e83fc674d5e52e56b61cf2873aa32eb44317",
+      "skillPath": "skills/cloudflare/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cloudflare/skills.git",
+      "updatedAt": "2026-11-29T16:36:29.088Z"
+    },
+    "drawio-skill": {
+      "commit": "9c7ea4ad14b3b117d5fe85bc33d2e1eafe956042",
+      "installedAt": "2026-05-18T12:26:15Z",
+      "skillFolderHash": "380cbdf4ddd28b5cfeb2e458920c796b224056a7",
+      "skillPath": "skills/drawio-skill/SKILL.md",
+      "source": "Agents365-ai/drawio-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Agents365-ai/drawio-skill.git",
+      "updatedAt": "2026-11-29T16:36:14.117Z"
+    },
+    "durable-objects": {
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "installedAt": "2026-09-01T00:23:42.765Z",
+      "skillFolderHash": "d6a4d7ccb05288d44da0cfc27ce13976bdf44df9",
+      "skillPath": "skills/durable-objects/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cloudflare/skills.git",
+      "updatedAt": "2026-11-29T16:36:30.538Z"
+    },
+    "find-skills": {
+      "commit": "e7fd0e9e52f029fe87729d8185cb8caf7049f678",
+      "installedAt": "2026-08-31T23:59:28.123Z",
+      "skillFolderHash": "76a98a285cb0434f3d39e1a873823556330e398b",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git",
+      "updatedAt": "2026-11-29T16:36:23.311Z"
+    },
+    "frontend-design": {
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "installedAt": "2026-05-18T12:04:04Z",
+      "pluginName": "example-skills",
+      "skillFolderHash": "d79e2a5bb4df4a386c2adcdd9ab8709bba28c3f6",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/anthropics/skills.git",
+      "updatedAt": "2026-11-29T16:36:16.477Z"
+    },
+    "imozuru": {
+      "commit": "d33a9d8b261293b6051ec74f135f6b726d58b1be",
+      "installedAt": "2026-11-29T16:36:46.752Z",
+      "skillFolderHash": "5742ae6e7619e64ea45bbf9b3a134f9d6fc224b3",
+      "skillPath": "skills/imozuru/SKILL.md",
+      "source": "MaryCache/imozuru",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/MaryCache/imozuru.git",
+      "updatedAt": "2026-11-29T16:36:46.752Z"
+    },
+    "ios-app-setup": {
+      "installedAt": "2026-11-09T16:26:53.123Z",
+      "skillFolderHash": "8d7d471a8b92b13b6e58f5ef21f73f5d02adafb1e8bae339b8c295d6aa6129da",
+      "source": "/Users/kmuto/dotfiles/skills",
+      "sourceType": "local",
+      "sourceUrl": "/Users/kmuto/dotfiles/skills",
+      "updatedAt": "2026-11-29T16:36:38.974Z"
+    },
+    "modern-web-guidance": {
+      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
+      "installedAt": "2026-11-15T11:46:25.350Z",
+      "skillFolderHash": "94cd548883b7cd735ee0d2bdd723c68a212a0933",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/GoogleChrome/modern-web-guidance.git",
+      "updatedAt": "2026-11-29T16:36:38.608Z"
+    },
+    "natural-japanese": {
+      "commit": "840bd400cbcb64c8b64d492a144da54fc05776c5",
+      "installedAt": "2026-08-20T20:06:04Z",
+      "skillFolderHash": "241c4686386f82ceeb049ab72aec93f5106446fb",
+      "skillPath": "skills/natural-japanese/SKILL.md",
+      "source": "coji/natural-japanese",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/coji/natural-japanese.git",
+      "updatedAt": "2026-11-29T16:36:18.823Z"
+    },
+    "notion-page-editing": {
+      "installedAt": "2026-11-09T16:26:53.124Z",
+      "skillFolderHash": "32235b9c60fa0cd1118a9a200b87bf67c4923a335425033cf8c559f2bdd1b528",
+      "source": "/Users/kmuto/dotfiles/skills",
+      "sourceType": "local",
+      "sourceUrl": "/Users/kmuto/dotfiles/skills",
+      "updatedAt": "2026-11-29T16:36:38.975Z"
+    },
+    "pptx": {
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "installedAt": "2026-08-31T23:59:30.661Z",
+      "pluginName": "document-skills",
+      "skillFolderHash": "1c0176bffc8752e4c4a22eaa8e142a55cc178990",
+      "skillPath": "skills/pptx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/anthropics/skills.git",
+      "updatedAt": "2026-11-29T16:36:25.390Z"
+    },
+    "remotion-best-practices": {
+      "commit": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+      "installedAt": "2026-09-01T00:00:36.162Z",
+      "skillFolderHash": "769fbbcce0d6ec89de602ca8da0c90fcec58bd67",
+      "skillPath": "skills/remotion-best-practices/SKILL.md",
+      "source": "remotion-dev/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/remotion-dev/skills.git",
+      "updatedAt": "2026-11-29T16:36:27.448Z"
+    },
+    "review-pr": {
+      "installedAt": "2026-11-09T16:26:53.124Z",
+      "skillFolderHash": "d15edd921b7f9b6670c40d6abfd255b0b98ac84359f25401aa020162e54d33dd",
+      "source": "/Users/kmuto/dotfiles/skills",
+      "sourceType": "local",
+      "sourceUrl": "/Users/kmuto/dotfiles/skills",
+      "updatedAt": "2026-11-29T16:36:38.975Z"
+    },
+    "visual-explainer": {
+      "commit": "916b21212eac7ed002d00ef5dd12695099775521",
+      "installedAt": "2026-08-20T20:07:44Z",
+      "skillFolderHash": "4cf4981dff7a2606557bb18cb0bdf57edffb7944",
+      "skillPath": "plugins/visual-explainer/SKILL.md",
+      "source": "nicobailon/visual-explainer",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/nicobailon/visual-explainer.git",
+      "updatedAt": "2026-12-02T15:28:35.949Z"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "installedAt": "2026-05-18T12:09:05Z",
+      "skillFolderHash": "8ff770c9b25b9fdb5a97503fc98d86b723813031",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
+      "updatedAt": "2026-11-29T16:36:22.118Z"
+    },
+    "wrangler": {
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "installedAt": "2026-09-01T00:23:42.767Z",
+      "skillFolderHash": "a008bb54eab6653272b18ee0f74ba656bb19ac8d",
+      "skillPath": "skills/wrangler/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/cloudflare/skills.git",
+      "updatedAt": "2026-11-29T16:36:31.944Z"
+    },
+    "yomiyasu": {
+      "commit": "3979c750b5e1fe9892bd47bb354f0fb51d534ff2",
+      "installedAt": "2026-11-12T23:40:07.197Z",
+      "skillFolderHash": "1ad18b0ff92f298e17e54d4890f69a6c04b0f347",
+      "skillPath": "skills/yomiyasu/SKILL.md",
+      "source": "nanaism/yomiyasu",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/nanaism/yomiyasu.git",
+      "updatedAt": "2026-11-29T16:36:34.823Z"
+    }
+  },
+  "version": 3
 }
