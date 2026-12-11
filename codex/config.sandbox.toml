@@ -28,7 +28,8 @@ enabled = false
 enabled = false
 
 [shell_environment_policy]
-inherit = "core"
+inherit = "all"
+ignore_default_excludes = false
 exclude = [
   "GITHUB_TOKEN",
   "OPENAI_API_KEY",
