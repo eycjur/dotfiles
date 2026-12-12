@@ -1,126 +1,126 @@
 [include]
-    path = ~/dotfiles/.gitconfig.local.sample
-    path = ~/.gitconfig.local.sample
-    path = ~/dotfiles/.gitconfig.local
-    path = ~/.gitconfig.local
+	path = ~/dotfiles/.gitconfig.local.sample
+	path = ~/.gitconfig.local.sample
+	path = ~/dotfiles/.gitconfig.local
+	path = ~/.gitconfig.local
 
 [alias]
-    addp = add -p
-    cm = commit -v
-    co = checkout
-    br = branch
-    dff = diff
-    dfc = diff --cached
-    cma = commit --amend
-    ch = cherry-pick
-    cl = clean
-    down = restore --staged
-    fetcha = fetch --all
-    pu = push --set-upstream origin HEAD
-    pushf = push --force-with-lease --force-if-includes --set-upstream origin HEAD
-    rm = rm --cached
-    rs = restore
-    rb = rebase
-    rbi = rebase -i
-    rbc = rebase --continue
-    ss = stash save -u
-    st = status
-    sp = stash pop
-    sp-abort = reset --merge
-    sw = switch
-    reset-amend = reset --soft HEAD@{1}
+	addp = add -p
+	cm = commit -v
+	co = checkout
+	br = branch
+	dff = diff
+	dfc = diff --cached
+	cma = commit --amend
+	ch = cherry-pick
+	cl = clean
+	down = restore --staged
+	fetcha = fetch --all
+	pu = push --set-upstream origin HEAD
+	pushf = push --force-with-lease --force-if-includes --set-upstream origin HEAD
+	rm = rm --cached
+	rs = restore
+	rb = rebase
+	rbi = rebase -i
+	rbc = rebase --continue
+	ss = stash save -u
+	st = status
+	sp = stash pop
+	sp-abort = reset --merge
+	sw = switch
+	reset-amend = reset --soft HEAD@{1}
 
-    # いい感じのグラフでログを表示
-    graph = log --graph --date=short --decorate=short --pretty=format:'%Cgreen%h %Creset%cd %Cblue%cn %Cred%d %Creset%s'
-    gr = graph
-    graph-all = log --graph --all --date=short --decorate=short --pretty=format:'%Cgreen%h %Creset%cd %Cblue%cn %Cred%d %Creset%s'
+	# いい感じのグラフでログを表示
+	graph = log --graph --date=short --decorate=short --pretty=format:'%Cgreen%h %Creset%cd %Cblue%cn %Cred%d %Creset%s'
+	gr = graph
+	graph-all = log --graph --all --date=short --decorate=short --pretty=format:'%Cgreen%h %Creset%cd %Cblue%cn %Cred%d %Creset%s'
 
-    # Untracked filesを表示
-    st-all = st -uall
+	# Untracked filesを表示
+	st-all = st -uall
 
-    # 行ごとの差分じゃなくて，単語レベルでの差分を色付きで表示する
-    diff-word = diff --word-diff
+	# 行ごとの差分じゃなくて，単語レベルでの差分を色付きで表示する
+	diff-word = diff --word-diff
 
-    # 現在のブランチのリモートブランチを追跡する
-    set-upstream = "!git branch --set-upstream-to=origin/$(git rev-parse --abbrev-ref HEAD)"
+	# 現在のブランチのリモートブランチを追跡する
+	set-upstream = "!git branch --set-upstream-to=origin/$(git rev-parse --abbrev-ref HEAD)"
 
-    sl = "!sh -c \"git stash list --color=always --format='%gd %Cgreen%h %Creset %Cblue(%as %cr) %C(magenta)%an %Cred%d %Creset %B %N' \
-        | while read -r id rest; do \
-            echo \\\"== \\$id \\$rest ==\\\"; \
-            git stash show --color=always --name-status \\$id; \
-            echo; \
-            done\" \
-        "
+	sl = "!sh -c \"git stash list --color=always --format='%gd %Cgreen%h %Creset %Cblue(%as %cr) %C(magenta)%an %Cred%d %Creset %B %N' \
+		| while read -r id rest; do \
+			echo \\\"== \\$id \\$rest ==\\\"; \
+			git stash show --color=always --name-status \\$id; \
+			echo; \
+			done\" \
+		"
 
-    clf = clean -fd
+	clf = clean -fd
 
 [branch]
-    sort = -committerdate
-    autoSetupMerge = always
+	sort = -committerdate
+	autoSetupMerge = always
 
 [color]
-    ui = true
+	ui = true
 
 [column]
-    ui = auto
+	ui = auto
 
 [commit]
-    verbose = true
+	verbose = true
 
 [core]
-    excludesfile = ~/.config/git/ignore
-    autocrlf = input
-    quotepath = false
-    editor = vim
-    pager = "LESSCHARSET=utf-8 less"
-    whitespace = cr-at-eol
-    ignorecase = false
-    checkStat = minimal
+	excludesfile = ~/.config/git/ignore
+	autocrlf = input
+	quotepath = false
+	editor = vim
+	pager = "LESSCHARSET=utf-8 less"
+	whitespace = cr-at-eol
+	ignorecase = false
+	checkStat = minimal
 
 [diff]
-    algorithm = histogram
-    mnemonicPrefix = true
-    colorMoved = plain
-    renames = true
+	algorithm = histogram
+	mnemonicPrefix = true
+	colorMoved = plain
+	renames = true
 
 [diff "sjis"]
-    textconv = iconv -f sjis
+	textconv = iconv -f sjis
 
 [fetch]
-    prune = true
-    pruneTags = true
-    all = true
+	prune = true
+	pruneTags = true
+	all = true
 
 [http]
-    postBuffer = 10M
+	postBuffer = 10M
 
 [init]
-    defaultBranch = main
+	defaultBranch = main
 
 [merge]
-    conflictstyle = diff3
+	conflictstyle = diff3
 
 [pager]
-    difftool = true
+	difftool = true
 
 [pull]
-    rebase = true
-    default = current
+	rebase = true
+	default = current
 
 [push]
 	default = current
-    autoSetupRemote = true
+	autoSetupRemote = true
 
 [rerere]
-    enabled = true
-    autoupdate = true
+	enabled = true
+	autoupdate = true
 
 [rebase]
-    autostash = true
-    updateRefs = true
+	autostash = true
+	updateRefs = true
 
 [tag]
-    sort = version:refname
+	sort = version:refname
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f
@@ -131,5 +131,5 @@
 # Git 2.54+ config-based hooks
 # https://github.blog/open-source/git/highlights-from-git-2-54/
 [hook "betterleaks"]
-    event = pre-commit
-    command = betterleaks git --pre-commit --redact --staged --verbose
+	event = pre-commit
+	command = betterleaks git --pre-commit --redact --staged --verbose

@@ -1,4 +1,4 @@
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 personality = "pragmatic"
 hide_agent_reasoning = false
@@ -81,11 +81,3 @@ gpt-6-astra = 4
 
 [features]
 hooks = true
-
-[hooks.state]
-
-[hooks.state."/Users/kmuto/.codex/hooks.json:session_start:0:0"]
-trusted_hash = "sha256:0523ae1e29b703d1b64ae20f664f4198d7254024fd226c29f962b7e394876430"
-
-[projects."/Users/kmuto/dotfiles"]
-trust_level = "trusted"

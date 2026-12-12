@@ -190,6 +190,7 @@ if [ -n "${ZSH_VERSION:-}" ]; then
     alias -g claudesettings='~/dotfiles/claude/settings.json'
     alias -g claudesettingssandbox='~/dotfiles/claude/settings.sandbox.json'
     alias -g codexconfig='~/dotfiles/codex/config.toml'
+    alias -g codexconfigsandbox='~/dotfiles/codex/config.sandbox.toml'
     alias -g gitinfoexclude='$(git rev-parse --show-toplevel 2>/dev/null)/.git/info/exclude'
     alias -g gitconfiglocal='$(git rev-parse --show-toplevel 2>/dev/null)/.git/config'
 fi
