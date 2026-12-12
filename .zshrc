@@ -133,3 +133,11 @@ if command -v squeue >/dev/null 2>&1; then
     -O 'Name:26,StateCompact:4,Reason:12,TimeUsed:13,NumNodes:6,tres-alloc:100' |
     sed -E '1s/TRES_ALLOC/GPUS/; s@[^ ]*gres/gpu=([0-9]+)[^ ]*@\1@; s/[[:blank:]]+$//' || true
 fi
+
+# TUI や SSH の異常終了後に残るマウストラッキング・フォーカス報告をプロンプト表示前に解除
+autoload -Uz add-zsh-hook
+_reset_mouse() {
+    [[ -t 1 && ${TERM:-dumb} != dumb ]] || return 0
+    printf '\e[?1000l\e[?1002l\e[?1003l\e[?1004l\e[?1005l\e[?1006l'
+}
+add-zsh-hook precmd _reset_mouse
