@@ -134,10 +134,10 @@ if command -v squeue >/dev/null 2>&1; then
     sed -E '1s/TRES_ALLOC/GPUS/; s@[^ ]*gres/gpu=([0-9]+)[^ ]*@\1@; s/[[:blank:]]+$//' || true
 fi
 
-# TUI や SSH の異常終了後に残るマウストラッキング・フォーカス報告をプロンプト表示前に解除
+# TUI や SSH の異常終了後に残る端末状態（マウス・フォーカス・キーボード・カーソル非表示）を解除
 autoload -Uz add-zsh-hook
-_reset_mouse() {
+_reset_terminal() {
     [[ -t 1 && ${TERM:-dumb} != dumb ]] || return 0
-    printf '\e[?1000l\e[?1002l\e[?1003l\e[?1004l\e[?1005l\e[?1006l'
+    printf '\e[?1000l\e[?1002l\e[?1003l\e[?1004l\e[?1005l\e[?1006l\e[=0u\e[?25h'
 }
-add-zsh-hook precmd _reset_mouse
+add-zsh-hook precmd _reset_terminal
