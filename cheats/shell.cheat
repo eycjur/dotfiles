@@ -1,0 +1,52 @@
+% shell, file
+
+# ln シンボリックリンクを作成（実体 -> リンク先）
+ln -sfn <real> <link>
+
+# tar アーカイブ作成（拡張子から圧縮形式を自動判定）
+tar -acvf <archive> <files>
+
+# tar アーカイブ展開
+tar -xvf <archive>
+
+# find 再帰的なファイル名検索（glob 例: *.py）
+find . -name '<glob>' 2>/dev/null
+
+# fd 再帰的なファイル名検索
+fd '<pattern>' -d <depth>
+
+# find フォルダごとのファイル数を集計
+find . -type d | while IFS= read -r d; do printf '%s,%s\n' "$d" "$(ls -1 "$d" | wc -l)"; done
+
+# tree フォルダツリー表示
+tree -aF -I .git -L <depth> --gitignore --dirsfirst .
+
+$ depth: printf '%s\n' 3 5 10
+
+% shell, text
+
+# sed ファイル内の文字列を置換（標準出力）
+sed -E 's/<pattern>/<replace>/g' <file>
+
+# awk パターンに一致する行を抽出
+awk '/<pattern>/ {print $0}' <file>
+
+% shell, net
+
+# lsof 指定ポートを使用しているプロセスを確認
+lsof -P +c 0 -i:<port>
+
+# curl JSON リクエストを送信
+curl -X <method> -H "Content-Type: application/json" -H "Authorization: <auth>" -d '<json>' <url>
+
+$ method: printf '%s\n' GET POST PUT PATCH DELETE
+
+% shell, sys
+
+# watch メモリ使用量をリアルタイム監視（vmstat / Linux）
+watch --differences --interval 1 vmstat --active --unit M
+
+% docker
+
+# docker 未使用（dangling）の volume を削除
+docker volume prune

@@ -1,6 +1,7 @@
 export PATH="${HOME}/bin:${PATH}"
 export PATH="${HOME}/.poetry/bin:${PATH}"
 export PATH="${HOME}/.local/bin:${PATH}"
+export PATH="${HOME}/.cargo/bin:${PATH}"
 export PATH="${HOME}/.local/go/bin:${PATH}"
 export PATH="${HOME}/go/bin:${PATH}"
 export PATH="${HOME}/local/golang/bin:${PATH}"
@@ -42,3 +43,4 @@ export COMPOSE_MENU=0
 export DISABLE_TELEMETRY=1
 export DO_NOT_TRACK=1
 export OP_BIOMETRIC_UNLOCK_ENABLED=true
+export NAVI_PATH="${HOME}/dotfiles/cheats"

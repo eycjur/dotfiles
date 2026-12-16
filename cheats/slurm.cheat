@@ -1,0 +1,19 @@
+% slurm, hpc
+
+# squeue 自分のジョブ一覧
+squeue --me
+
+# squeue 待機ジョブの開始予定
+squeue --me --start
+
+# squeue ジョブ詳細・投入時刻・開始予定・待機理由
+squeue -j <jobid> -o "%i %T %V %S %r"
+
+# srun 実行中のジョブ内で zsh を開く
+srun --jobid=<running> --overlap --pty zsh
+
+$ jobid: squeue --me -h -o "%i %T %j" --- --column 1 --delimiter '\s+'
+$ running: squeue --me -t RUNNING -h -o "%i %j %N" --- --column 1 --delimiter '\s+'
+
+# sinfo GPU・ノードの割当状況と空き候補
+sinfo -p gpu -Nh -O NodeList:64,StateCompact:16,Gres:256,GresUsed:512 | awk ' function gpu(s, a,i,n,k) {     gsub(/\([^)]*\)/, "", s);     n=split(s,a,",");     for(i=1;i<=n;i++) if(a[i] ~ /^gpu:/) {sub(/^.*:/,"",a[i]); k+=a[i]}     return k+0 } function row(label,u,f,t) {     printf "%s %4d | 空き候補 %4d | 候補外 %4d | 総数 %4d\n",label,u,f,t-u-f,t } {     t=gpu($3);     if(!t) next;     u=gpu($4);     if(NF<4 || u>t) {bad=1; exit 1}     nodes++; total+=t; used+=u;     if(u==t) full++;     else if($2 ~ /^(idle|mix)$/) {free+=t-u; available++} } END {     if(bad || !nodes) {print "GPU 情報を確認できませんでした" > "/dev/stderr"; exit 1}     row("GPU  割当済み",used,free,total);     row("NODE 全枚割当",full,available,nodes) }'

@@ -116,6 +116,14 @@ esac
 source ~/shell/zsh/prompt.zsh
 source ~/shell/alias.sh
 source ~/shell/zsh/plugin.zsh
+
+if is_command_exists "navi"; then
+    eval "$(navi widget zsh)"
+    # tmux の prefix (C-g) と競合するため Ctrl+N に変更
+    bindkey '^g' send-break
+    bindkey '^n' _navi_widget
+fi
+
 if [[ -e ~/shell/custom.sh ]]; then
     source ~/shell/custom.sh
 fi
@@ -127,10 +135,10 @@ if [[ -z ${CLAUDECODE:-} ]]; then
     }
 fi
 
-# シェル起動時にGPUジョブの状態・待機理由・GPU枚数を表示
+# シェル起動時にGPUジョブのJobID・状態・待機理由・GPU枚数を表示
 if command -v squeue >/dev/null 2>&1; then
   squeue --me -p gpu \
-    -O 'Name:26,StateCompact:4,Reason:12,TimeUsed:13,NumNodes:6,tres-alloc:100' |
+    -O 'JobID:10,Name:26,StateCompact:4,Reason:12,TimeUsed:13,NumNodes:6,tres-alloc:100' |
     sed -E '1s/TRES_ALLOC/GPUS/; s@[^ ]*gres/gpu=([0-9]+)[^ ]*@\1@; s/[[:blank:]]+$//' || true
 fi
 
