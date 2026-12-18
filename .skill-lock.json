@@ -241,6 +241,14 @@
       "skillFolderHash": "da257e89cc8d72535fd37c6deb46fadea22ddf84",
       "installedAt": "2026-11-12T23:40:07.197Z",
       "updatedAt": "2026-12-16T07:12:02.610Z"
+    },
+    "sbx": {
+      "source": "/Users/kmuto/dotfiles/skills",
+      "sourceType": "local",
+      "sourceUrl": "/Users/kmuto/dotfiles/skills",
+      "skillFolderHash": "58fbf3433c8feb7cd23fadd6669aecda0e270b80d2d589f2104321f998324ffb",
+      "installedAt": "2026-12-18T06:33:38.508Z",
+      "updatedAt": "2026-12-18T06:38:28.480Z"
     }
   },
   "version": 3

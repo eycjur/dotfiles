@@ -13,6 +13,7 @@ default_permissions = ":danger-full-access"
 project_doc_fallback_filenames = ["CLAUDE.md"]
 web_search = "cached"
 commit_attribution = ""
+check_for_update_on_startup = false
 
 notify = ["bash", "-c", "[ -n \"$TTY\" ] && [ -c \"$TTY\" ] && printf '\\a' > \"$TTY\" || true"]
 
