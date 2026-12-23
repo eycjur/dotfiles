@@ -96,16 +96,6 @@
       "installedAt": "2026-09-01T00:23:42.765Z",
       "updatedAt": "2026-12-16T07:12:01.335Z"
     },
-    "find-skills": {
-      "source": "vercel-labs/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/vercel-labs/skills.git",
-      "commit": "aa68c188ed117887708f51c7cc051a837e2f955f",
-      "skillPath": "skills/find-skills/SKILL.md",
-      "skillFolderHash": "58cfe75d8ea41708ad2d4b8e8985e1c6358b3c68",
-      "installedAt": "2026-08-31T23:59:28.123Z",
-      "updatedAt": "2026-12-16T07:12:02.720Z"
-    },
     "frontend-design": {
       "source": "anthropics/skills",
       "sourceType": "github",
