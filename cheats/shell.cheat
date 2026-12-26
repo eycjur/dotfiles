@@ -33,6 +33,11 @@ awk '/<pattern>/ {print $0}' <file>
 
 % shell, net
 
+# ssh リモートでログイン zsh を開く
+ssh <host> -t 'exec zsh -l'
+
+$ host: awk '/^Host / && $2 !~ /[*?]/ {print $2}' ~/.ssh/config
+
 # lsof 指定ポートを使用しているプロセスを確認
 lsof -P +c 0 -i:<port>
 
