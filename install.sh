@@ -91,6 +91,15 @@ if [ -n "${IS_SANDBOX:-}" ] || [ -f /.dockerenv ]; then
     echo "create symbolic link: .codex/config.toml (codex/config.sandbox.toml)"
 fi
 
+# grokの設定ファイル
+mkdir -p ~/.grok
+for file in "${DOT_DIR}"/grok/*; do
+    if [ -f "${file}" ]; then
+        ln -sf "${file}" ~/.grok/"$(basename "${file}")"
+        echo "create symbolic link: .grok/$(basename "${file}")"
+    fi
+done
+
 # skill-lock.jsonを読み込んでskillsを追加する
 # Hack: lockファイルの更新端末のみdotfiles/.skill-lock.jsonを~/.agentsにsymlinkしている
 mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex/skills
