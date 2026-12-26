@@ -192,11 +192,11 @@
     },
     "second-opinion": {
       "installedAt": "2026-12-26T18:40:54.790Z",
-      "skillFolderHash": "cba612a0c9bd244c50f7d2e44b11ef9784570f6bb09aa9c8ca2847705d58ab02",
+      "skillFolderHash": "2d822ac8fa9d93129128b345b5a0578f3808062f0af2ae5b66bab57038c56d9c",
       "source": "/Users/kmuto/dotfiles/skills",
       "sourceType": "local",
       "sourceUrl": "/Users/kmuto/dotfiles/skills",
-      "updatedAt": "2026-12-26T18:40:54.790Z"
+      "updatedAt": "2026-12-26T18:51:45.075Z"
     },
     "treg": {
       "commit": "7e6bff75867ff05448daee7da6c7f0ab459538e1",

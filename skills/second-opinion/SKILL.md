@@ -40,15 +40,16 @@ description: 難解な問題、重要な設計・意思決定、行き詰まり�
 
 ## Permissions
 
-依頼先の役割は原則として相談・分析・調査・評価であり、成果物の変更ではない。
+呼び出し元の実際の権限モードを尊重する。
 
-- 呼び出し元の権限モードにかかわらず、原則として read-only（`--sandbox read-only` / `--permission-mode plan`）で実行する。
-- 呼び出し元が Docker / sbx などの外部サンドボックス配下の YOLO 環境であり、ネストした read-only サンドボックスが起動できない場合に限って、権限バイパスを使ってよい。その場合もプロンプト内で変更禁止を明示する。
+- 通常は実行環境の設定（呼び出し元と同等の権限）で実行し、変更を防ぎたい場合は必要に応じて read-only（`--sandbox read-only` / `--permission-mode plan`）を指定する。
+- 自身が YOLO モードであり、同等の権限が許可された環境なら、依頼先も YOLO モードで実行してよい。
 - 権限が不明な場合や上位の制限がある場合は緩和しない。
+- 依頼先の役割は原則として相談・分析・調査・評価であり、成果物の変更ではない。
 
 ## Execution
 
-原則として新規セッションで実行する。`PROMPT` には独立した分析に必要な情報に加え、**変更を行わず分析・評価のみを行うこと**、**さらに外部エージェントを再帰的に呼び出さないこと**を明記する。
+原則として新規セッションで実行する。`PROMPT` には独立した分析に必要な情報に加え、外部エージェントを再帰的に呼び出さないことを明記する。変更を避けたい場合は、相談・分析・評価のみで成果物の変更を行わないことも明示する。
 
 ### Call Codex
 
@@ -61,34 +62,36 @@ description: 難解な問題、重要な設計・意思決定、行き詰まり�
 /codex:rescue --fresh --wait --effort xhigh <PROMPT>
 ```
 
-- `codex:codex-rescue` は既定で書き込み可能（`--write`）になるため、プロンプトで read-only の相談・評価のみであり変更を行わないことを明示する。必要に応じて `--model <MODEL>` を指定する。
+- 必要に応じて `--model <MODEL>` を指定する。
+- `codex:codex-rescue` は既定で書き込み可能（`--write`）になるため、変更を避けたい場合は依頼文に read-only（相談・評価のみで変更なし）と明記する。確実に変更を防ぎたい場合は CLI の `--sandbox read-only` を使う。
+- 応答が空の場合は呼び出し失敗とみなし、下の CLI（`codex exec`）で再実行する（CLI も失敗すればその事実を明示する）。
 
-CLI を利用する場合（プラグイン非導入時・sandbox 環境など）：
+CLI を利用する場合（プラグイン非導入時・sandbox 環境・フォールバック時）：
 
 ```bash
 codex exec --ephemeral --skip-git-repo-check \
-  --sandbox read-only \
   -c 'model_reasoning_effort="xhigh"' \
-  "$PROMPT"
+  "$PROMPT" </dev/null
 ```
 
 - モデル指定：`--model <MODEL>`
 - Effort 指定：`-c 'model_reasoning_effort="<EFFORT>"'`（仕様変更があれば `codex exec --help` を確認）
-- 外部サンドボックス内で read-only サンドボックスが起動できない場合のみ、`--sandbox read-only` を `--dangerously-bypass-approvals-and-sandbox` に置き換える。
+- 必要に応じてサンドボックスを指定：`--sandbox <read-only|workspace-write|danger-full-access>`（変更を防ぎたい場合は `read-only`）
+- YOLO：`--dangerously-bypass-approvals-and-sandbox` を付与する。
 
 ### Call Claude Code
 
 ```bash
 claude -p --model opus --effort xhigh \
-  --permission-mode plan \
   --no-session-persistence \
-  "$PROMPT"
+  "$PROMPT" </dev/null
 ```
 
 - モデル指定：`--model <MODEL>`
 - Effort 指定：`--effort <EFFORT>`
+- 必要に応じて権限モードを指定：`--permission-mode <MODE>`（変更を防ぎたい場合は `plan`）
 - 費用上限を設けたい場合のみ：`--max-budget-usd <AMOUNT>`
-- 外部サンドボックス内で `--permission-mode plan` が動作しない場合のみ、`--permission-mode plan` を `--dangerously-skip-permissions` に置き換える。
+- YOLO：`--dangerously-skip-permissions` を付与する。
 
 モデルやオプションは実行環境に応じて調整し、必要に応じて CLI の `--help` や公式ドキュメントを確認する。
 

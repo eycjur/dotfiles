@@ -60,14 +60,45 @@ alias drmia='docker rmi $(docker images -q)'
 
 alias dotfiles="cd ~/dotfiles"
 
-# どこからでも ~/dotfiles を更新する。fast-forward できないときは何も変えずに止まる。
+# どこからでも ~/dotfiles を更新する。
+# リモートが force push されていても、ローカルに未 push コミットがなければ追従する。
+# 未コミットの tracked 変更は一時 stash して復元し、失敗時は更新前の状態に戻して止まる。
 # install の成否は見ない。
 dotup() {
     local repo="${HOME}/dotfiles"
-    if ! git -C "${repo}" pull --ff-only; then
-        echo "pull できなかったので中断しました" >&2
+    local orig_head old_up stashed=0
+
+    orig_head="$(git -C "${repo}" rev-parse HEAD)" || return 1
+    old_up="$(git -C "${repo}" rev-parse -q --verify '@{u}')" || {
+        echo "upstream ブランチが設定されていないため中断しました" >&2
+        return 1
+    }
+    git -C "${repo}" fetch || return 1
+
+    if [ "${orig_head}" = "$(git -C "${repo}" rev-parse '@{u}')" ]; then
+        echo "すでに最新です"
+        return 0
+    fi
+
+    if ! git -C "${repo}" merge-base --is-ancestor "${orig_head}" '@{u}' &&
+        ! git -C "${repo}" merge-base --is-ancestor "${orig_head}" "${old_up}"; then
+        echo "ローカルに未 push コミットがあるため中断しました" >&2
         return 1
     fi
+
+    if [ -n "$(git -C "${repo}" status --porcelain --untracked-files=no)" ]; then
+        git -C "${repo}" stash push -m "dotup-autostash" || return 1
+        stashed=1
+    fi
+
+    if ! git -C "${repo}" reset --merge '@{u}' ||
+        { [ "${stashed}" -eq 1 ] && ! git -C "${repo}" stash pop --index; }; then
+        git -C "${repo}" reset --hard "${orig_head}" >/dev/null 2>&1
+        [ "${stashed}" -eq 1 ] && git -C "${repo}" stash pop --index >/dev/null 2>&1 || true
+        echo "更新またはローカル変更の復元に失敗したため元に戻しました" >&2
+        return 1
+    fi
+
     sh "${repo}/install.sh" || true
     if [ -n "${ZSH_VERSION:-}" ]; then
         source "${HOME}/.zshenv"
