@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "skills": {
+    "analysis-report-artifact": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "analysis-report-artifact",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "brag": {
+      "source": "latent-spaces/brag",
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "path": "skills/brag",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "brag-slim": {
+      "source": "latent-spaces/brag",
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "path": "skills/brag-slim",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "cf-cli": {
+      "source": "cloudflare/skills",
+      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+      "path": "skills/cf-cli",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "chrome-extensions": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "path": "skills/chrome-extensions",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "cloudflare": {
+      "source": "cloudflare/skills",
+      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+      "path": "skills/cloudflare",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "drawio-skill": {
+      "source": "Agents365-ai/drawio-skill",
+      "commit": "29d31383a52a0b0093455e20690a77fb15d77bcb",
+      "path": "skills/drawio-skill",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "durable-objects": {
+      "source": "cloudflare/skills",
+      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+      "path": "skills/durable-objects",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/frontend-design",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "imozuru": {
+      "source": "MaryCache/imozuru",
+      "commit": "e9088064ea1ad4bd714d65791c9619a1a856e14b",
+      "path": "skills/imozuru",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "ios-app-setup": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "ios-app-setup",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "path": "skills/modern-web-guidance",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "natural-japanese": {
+      "source": "coji/natural-japanese",
+      "commit": "840bd400cbcb64c8b64d492a144da54fc05776c5",
+      "path": "skills/natural-japanese",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "notion-page-editing": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "notion-page-editing",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "pptx": {
+      "source": "anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/pptx",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "remotion-best-practices": {
+      "source": "remotion-dev/skills",
+      "commit": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a",
+      "path": "skills/remotion-best-practices",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "review-pr": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "review-pr",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "sbx": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "sbx",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "second-opinion": {
+      "source": "~/.config/skm/dotfiles/skills",
+      "path": "second-opinion",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "treg": {
+      "source": "superdesigndev/treg",
+      "commit": "7e6bff75867ff05448daee7da6c7f0ab459538e1",
+      "path": "skills/treg",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "visual-explainer": {
+      "source": "nicobailon/visual-explainer",
+      "commit": "916b21212eac7ed002d00ef5dd12695099775521",
+      "path": "plugins/visual-explainer",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "path": "skills/web-design-guidelines",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "wrangler": {
+      "source": "cloudflare/skills",
+      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+      "path": "skills/wrangler",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    },
+    "yomiyasu": {
+      "source": "nanaism/yomiyasu",
+      "commit": "f0b626fd7f7a4d466e0f6c6abb31dcd282c1164b",
+      "path": "skills/yomiyasu",
+      "agents": [
+        "agents",
+        "claude",
+        "codex",
+        "cursor",
+        "grok"
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 ### Remote Install
 
-This command is only required for zsh and curl.
+Requires zsh, curl, and Git.
 
 ```shell
 curl -sSL https://raw.githubusercontent.com/eycjur/dotfiles/main/remote-install.sh | zsh
@@ -23,7 +23,7 @@ git clone https://github.com/eycjur/dotfiles.git ~/dotfiles
 ### Linux
 
 ```shell
-sudo apt update && sudo apt install -y git neovim vim zsh
+sudo apt update && sudo apt install -y curl git neovim vim zsh
 chsh -s /bin/zsh
 git clone https://github.com/eycjur/dotfiles.git ~/dotfiles
 ~/dotfiles/install.sh
@@ -33,7 +33,7 @@ git clone https://github.com/eycjur/dotfiles.git ~/dotfiles
 ### Docker
 
 ```Dockerfile
-RUN apt-get update && apt-get install -y sudo git neovim vim zsh
+RUN apt-get update && apt-get install -y sudo curl ca-certificates git neovim vim zsh
 ADD https://api.github.com/repos/eycjur/dotfiles/git/refs/heads/main version.json
 RUN git clone https://github.com/eycjur/dotfiles.git ~/dotfiles && \
     ~/dotfiles/install.sh
@@ -51,6 +51,27 @@ Add the following to user settings.json
     "dotfiles.installCommand": "install.sh",
 }
 ```
+
+## スキルの管理
+
+`install.sh` は [skm](https://github.com/eycjur/skm) がなければ公式インストーラーで導入し、
+`.skm-lock.json` の内容を `~/.{agents,claude,codex,cursor,grok}/skills` に復元します。
+`~/.config/skm/dotfiles` はこのリポジトリへのリンクです。
+
+```sh
+skm list
+skm add owner/repo -s skill-name
+skm add ~/.config/skm/dotfiles/skills
+skm update skill-name
+skm remove skill-name
+```
+
+追加・更新・削除後は `.skm-lock.json` もコミットします。
+登録済みのローカルスキルは `skills/` を編集するとすぐに反映されます。
+
+`skm validate --ai スキル名` で Codex CLI による検証もできます。
+対象のスキルと配下のテキストが Codex に送られるため、実行前に内容を確認してください。
+スキル名を省略すると全件が対象です。
 
 ## エージェントの監視
 

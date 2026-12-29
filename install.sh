@@ -13,7 +13,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 DOT_DIR="$(pwd)"
-DOT_FILES=(.bashrc .zshrc .zshenv .vimrc .gitconfig .gitconfig.local .tmux.conf .npmrc .config/git/* .config/uv/* .config/nvim/* .config/herdr/* .config/agentsb/* .config/yazi/* .config/navi/*)
+DOT_FILES=(.bashrc .zshrc .zshenv .vimrc .gitconfig .gitconfig.local .tmux.conf .npmrc .config/git/* .config/uv/* .config/nvim/* .config/herdr/* .config/agentsb/* .config/yazi/* .config/navi/* .config/skm/*)
 
 for file in ${DOT_FILES[@]}; do
     if [ ! -e "${DOT_DIR}/${file}" ]; then
@@ -100,30 +100,9 @@ for file in "${DOT_DIR}"/grok/*; do
     fi
 done
 
-# skill-lock.jsonを読み込んでskillsを追加する
-# Hack: lockファイルの更新端末のみdotfiles/.skill-lock.jsonを~/.agentsにsymlinkしている
-mkdir -p ~/.agents/skills ~/.claude/skills ~/.codex/skills
-if ! command -v jq >/dev/null 2>&1; then
-    echo "skills をスキップします: jq がありません" >&2
-elif ! command -v npx >/dev/null 2>&1; then
-    echo "skills をスキップします: npx がありません" >&2
-elif ! npx -y -- skills --help >/dev/null; then
-    echo "skills をスキップします: skills CLI を起動できません" >&2
-else
-    # ローカルは source が絶対パスになるため、ロックからは入れず下の ./skills で入れる
-    # 時間短縮のため並列に追加する
-    pids=()
-    while IFS=$'\t' read -r source key; do
-        (
-            __npx skills add "${source}" -s "${key}" </dev/null ||
-                { echo "skill の追加に失敗しました: ${key} (${source})" >&2; exit 1; }
-        ) &
-        pids+=($!)
-    done < <(jq -r '.skills | to_entries[] | select(.value.sourceType != "local") | [.value.source, .key] | @tsv' "${DOT_DIR}/.skill-lock.json")
-    # 1つでも失敗したら set -e で止める
-    for pid in "${pids[@]}"; do
-        wait "${pid}"
-    done
-    # ローカルのskillsを追加する
-    __npx skills add ./skills
+# skm の設定と lock からスキルを復元する
+ln -sfn "${DOT_DIR}" ~/.config/skm/dotfiles
+if ! command -v skm >/dev/null 2>&1; then
+    curl -fsSL https://raw.githubusercontent.com/eycjur/skm/main/install.sh | sh
 fi
+skm install
