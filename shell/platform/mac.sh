@@ -20,7 +20,9 @@ if is_file_exists "~/.config/op/plugins.sh"; then
 fi
 
 alias exp="open"
-alias C="pbcopy"
+# 標準出力へ出しつつクリップボードへコピーする
+unset -f C 2>/dev/null
+alias C="tee >(pbcopy)"
 alias nosleep="caffeinate -dimsu"
 alias disablesleep="sudo pmset -c disablesleep 1"
 alias enablesleep="sudo pmset -c disablesleep 0"

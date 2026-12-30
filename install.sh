@@ -105,4 +105,4 @@ ln -sfn "${DOT_DIR}" ~/.config/skm/dotfiles
 if ! command -v skm >/dev/null 2>&1; then
     curl -fsSL https://raw.githubusercontent.com/eycjur/skm/main/install.sh | sh
 fi
-skm install
+skm install -g

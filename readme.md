@@ -55,21 +55,24 @@ Add the following to user settings.json
 ## スキルの管理
 
 `install.sh` は [skm](https://github.com/eycjur/skm) がなければ公式インストーラーで導入し、
-`.skm-lock.json` の内容を `~/.{agents,claude,codex,cursor,grok}/skills` に復元します。
+`skm install -g` で `.skm-lock.json` の内容を `~/.{agents,claude,codex,cursor,grok}/skills` に復元します。
 `~/.config/skm/dotfiles` はこのリポジトリへのリンクです。
 
+`skm` は既定で現在のディレクトリを対象にします。dotfiles で共有するスキルには `-g` を付けます。
+
 ```sh
-skm list
-skm add owner/repo -s skill-name
-skm add ~/.config/skm/dotfiles/skills
-skm update skill-name
-skm remove skill-name
+skm list -g
+skm add -g owner/repo -s skill-name
+skm add -g ~/.config/skm/dotfiles/skills
+skm update -g skill-name
+skm remove -g skill-name
 ```
 
-追加・更新・削除後は `.skm-lock.json` もコミットします。
+`.config/skm/config.json` の `agents` を変更したら `skm sync -g` で配置先を反映します。
+追加・更新・削除や配置先の変更後は `.skm-lock.json` もコミットします。
 登録済みのローカルスキルは `skills/` を編集するとすぐに反映されます。
 
-`skm validate --ai スキル名` で Codex CLI による検証もできます。
+`skm validate -g --ai スキル名` で Codex CLI による検証もできます。
 対象のスキルと配下のテキストが Codex に送られるため、実行前に内容を確認してください。
 スキル名を省略すると全件が対象です。
 

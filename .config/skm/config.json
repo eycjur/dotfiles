@@ -1,10 +1,17 @@
 {
+  "defaultGlobal": true,
   "lockFile": "~/.config/skm/dotfiles/.skm-lock.json",
   "agents": ["agents", "claude", "codex", "cursor", "grok"],
   "aiCommand": [
-    "codex", "exec", "--ephemeral", "--skip-git-repo-check",
+    "codex", "exec",
+    "-m", "gpt-6.2-sol",
+    "-c", "model_reasoning_effort=\"low\"",
+    "--ephemeral", "--skip-git-repo-check",
     "--ignore-user-config", "--sandbox", "read-only",
-    "--disable", "shell_tool", "--disable", "apps", "--disable", "hooks",
+    "--disable", "shell_tool",
+    "--disable", "apps",
+    "--disable", "hooks",
     "-c", "web_search=\"disabled\"", "-"
-  ]
+  ],
+  "aiConcurrency": 8
 }
