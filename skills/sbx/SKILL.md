@@ -29,3 +29,4 @@ ID を含む API が失敗し、ID を含まない一覧取得は成功する場
 
 - Cloudflare: [cf.md](cf.md)
 - GitHub: [github.md](github.md)
+- Kaggle: [kaggle.md](kaggle.md)
